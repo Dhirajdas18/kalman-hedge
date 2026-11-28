@@ -65,3 +65,21 @@ def test_holdings_level_uses_current_holdings():
     assert h.loc[idx[320]] == pytest.approx(0.5, abs=0.1)
     assert h.loc[idx[380]] == pytest.approx(2.0, abs=0.1)
     assert t in h.index
+
+
+def test_multi_ratios_find_two_betas_and_use_the_past():
+    rng = np.random.default_rng(3)
+    idx = pd.bdate_range("2013-01-01", periods=900)
+    n = pd.Series(rng.normal(0, 0.009, 900), index=idx)
+    b = 0.8 * n + pd.Series(rng.normal(0, 0.005, 900), index=idx)
+    X = pd.DataFrame({"nifty": n, "bank": b})
+    y = 1.0 * n + 0.0 * b + pd.Series(rng.normal(0, 0.008, 900), index=idx)
+    r = R.rolling_multi(y, X, 252)
+    assert r["nifty"].iloc[-1] == pytest.approx(1.0, abs=0.25)
+    assert r["bank"].iloc[-1] == pytest.approx(0.0, abs=0.3)
+    y2 = y.copy()
+    y2.iloc[600] += 1
+    assert R.rolling_multi(y2, X, 252).iloc[600].equals(r.iloc[600])
+    k = R.kalman_multi(y, X, 0.01)
+    assert list(k.columns) == ["nifty", "bank"]
+    assert R.ewma_multi(y, X, 63).iloc[-1]["nifty"] == pytest.approx(1.0, abs=0.35)

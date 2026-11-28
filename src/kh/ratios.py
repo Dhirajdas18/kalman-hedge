@@ -85,3 +85,39 @@ def dm_test(e1, e2, lags: int = 5) -> tuple[float, float]:
         return 0.0, 1.0
     t = m / np.sqrt(var / n)
     return float(t), float(2 * (1 - NormalDist().cdf(abs(t))))
+
+
+def _multi(y: pd.Series, X: pd.DataFrame, weights) -> pd.DataFrame:
+    """Slopes of y on X (with an intercept) from weighted moments; `weights` gives, for each day,
+    the rolling or exponential mean operator over that day and the days before it."""
+    Z = pd.concat([y.rename("_y"), X], axis=1)
+    m = weights(Z)
+    cols = list(X.columns)
+    out = pd.DataFrame(np.nan, index=X.index, columns=cols)
+    cross = {(a, c): weights(Z[a] * Z[c]) for a in ["_y", *cols] for c in cols}
+    for t in range(len(X)):
+        mt = m.iloc[t]
+        if mt.isna().any():
+            continue
+        cov = np.array([[cross[(a, c)].iloc[t] - mt[a] * mt[c] for c in cols] for a in cols])
+        cyx = np.array([cross[("_y", c)].iloc[t] - mt["_y"] * mt[c] for c in cols])
+        # the first EWMA days have (near-)zero variance: no slope until it can be solved
+        if np.isfinite(cov).all() and abs(np.linalg.det(cov)) > 1e-24:
+            out.iloc[t] = np.linalg.solve(cov, cyx)
+    return out.shift(1)
+
+
+def rolling_multi(y: pd.Series, X: pd.DataFrame, window: int) -> pd.DataFrame:
+    """Multiple-regression slopes over the `window` days before each day."""
+    return _multi(y, X, lambda z: z.rolling(window).mean())
+
+
+def ewma_multi(y: pd.Series, X: pd.DataFrame, halflife: float = 63) -> pd.DataFrame:
+    """Exponentially weighted multiple-regression slopes, up to yesterday."""
+    return _multi(y, X, lambda z: z.ewm(halflife=halflife).mean())
+
+
+def kalman_multi(y: pd.Series, X: pd.DataFrame, delta: float) -> pd.DataFrame:
+    """Yesterday's Kalman betas on each column of X (one shared δ)."""
+    out = kfilter(y.to_numpy(), np.column_stack([np.ones(len(X)), X.to_numpy()]), delta)
+    return pd.DataFrame(out["pred"][:, 1:], index=X.index, columns=X.columns)
