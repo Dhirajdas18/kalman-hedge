@@ -411,5 +411,117 @@ def report_two(out_dir: Path) -> dict:
     return out
 
 
+CAPITAL = 1e7  # ₹1 crore book
+BAND = 0.05  # re-hedge when the target moves more than 5% of the book
+LOT_UNITS = 75  # NIFTY units per lot (NSE 2015-2021; other years not confirmed)
+CAPITALS = {"₹1 crore": 1e7, "₹5 crore": 5e7, "₹25 crore": 2.5e8}
+FOCUS = (REFERENCE, "Blume, daily", "Kalman, daily δ", "Kalman, per stock")
+
+
+def _roll_days(end: str) -> set:
+    """Expiry days: the last day of each near-month contract (the day before the most common
+    near-month expiry in the lake changes)."""
+    from kh.data import read_panel
+
+    p = read_panel(["date", "fut_near_expiry"], end=end).dropna()
+    e = p.groupby("date")["fut_near_expiry"].agg(lambda s: s.mode().iloc[0])
+    v = e.to_numpy()
+    return set(e.index[:-1][v[:-1] != v[1:]])
+
+
+def _setup(end: str):
+    """Book, index returns and closes, every ratio, and the scoring mask (2015 on, all ready)."""
+    from kh.book import momentum_book
+
+    panel, idx = _inputs(end)
+    b = momentum_book(panel, SIGNAL_START, end)
+    ir = idx.pct_change(fill_method=None)
+    days = b["ret"].index.intersection(ir.dropna().index)
+    book, ir, level = b["ret"].loc[days], ir.loc[days], idx["nifty"].loc[days]
+    h, deltas = hedge_ratios(panel, b, book, ir)
+    ready = pd.concat(h, axis=1).notna().all(axis=1).to_numpy()
+    score = (book.index >= pd.Timestamp(SCORE_START)) & ready
+    return book, ir, level, h, deltas, score
+
+
+def _after_costs(h, book, ir, score, rolls, **kw) -> dict:
+    from kh.implement import implement
+
+    out = {}
+    base = float(book[score].var())
+    years = (book.index[score][-1] - book.index[score][0]).days / 365.25
+    for n, ratio in h.items():
+        x = implement(ratio.shift(-1), book, ir["nifty"], kw.get("capital", CAPITAL),
+                      kw.get("band", BAND), kw.get("slippage", 0.0001), rolls,
+                      kw.get("lot_units"), kw.get("level"))
+        x = x[score]
+        out[n] = {"net": x["net"], "effectiveness": 1 - float(x["net"].var()) / base,
+                  "cost": float(x["costs"].sum() / kw.get("capital", CAPITAL) / years),
+                  "trades": float(x["trades"].sum() / years),
+                  "unhedged_days": float((x["held"] == 0).mean())}
+    return out
+
+
+def costs_chart(main: dict, out_dir: Path) -> None:
+    fig, ax = plt.subplots(figsize=(12, 4.8))
+    names = [n for n in main if n != "none"]
+    for n in names:
+        m = main[n]
+        c = plots.SERIES[1] if n == REFERENCE else (plots.SERIES[0] if n.startswith("Kalman")
+                                                     else plots.MUTED)
+        ax.scatter(100 * m["cost"], 100 * m["effectiveness"], s=60, color=c, zorder=3)
+        below = n == REFERENCE  # sits next to Blume daily; its label goes underneath
+        ax.annotate(n, (100 * m["cost"], 100 * m["effectiveness"]), xytext=(6, -10 if below else 2),
+                    textcoords="offset points", fontsize=8, color=plots.TEXT)
+    ax.set_xlabel("Hedging cost a year, % of the book (₹1 crore, 5% band, 0.01% slippage)")
+    ax.set_ylabel("Variance removed after costs (%)")
+    ax.set_title("After costs: what each hedge ratio removes and what it pays, 2015-2019",
+                 loc="left")
+    plots.save(fig, out_dir, "costs")
+
+
+def report_costs(out_dir: Path) -> dict:
+    """Each ratio as a NIFTY futures position on a ₹1 crore book, 2015-2019: re-hedging band,
+    monthly rolls, Zerodha costs (STT by date), slippage; band, slippage and whole-lot grids."""
+    from kh import ratios as R
+
+    book, ir, level, h, deltas, score = _setup(PICK_END)
+    rolls = _roll_days(PICK_END)
+    main = _after_costs(h, book, ir, score, rolls)
+    out = {"expiry days (rolls)": len([d for d in rolls if d >= pd.Timestamp(SCORE_START)])}
+    ref = main[REFERENCE]["net"]
+    for n, m in main.items():
+        t, p = R.dm_test(m["net"], ref) if n != REFERENCE else (0.0, 1.0)
+        m["dm_t"], m["dm_p"] = t, p
+        out[f"{n}: variance removed after costs; cost a year; orders a year (rolls included); "
+            f"DM t vs {REFERENCE} (p)"] = (
+            f"{100 * m['effectiveness']:.1f}%; {100 * m['cost']:.2f}%; "
+            f"{m['trades']:.0f}; {t:+.2f} ({p:.3f})")
+    focus = {n: h[n] for n in FOCUS}
+    grids = {}
+    settings = (("band 0", {"band": 0.0}), ("band 0.10", {"band": 0.10}),
+                ("slippage 0.02%", {"slippage": 0.0002}), ("slippage 0.05%", {"slippage": 0.0005}))
+    for label, kw in settings:
+        g = _after_costs(focus, book, ir, score, rolls, **kw)
+        grids[label] = {n: {"effectiveness": v["effectiveness"], "cost": v["cost"]}
+                        for n, v in g.items()}
+        out[f"{label}: variance removed / cost a year"] = "; ".join(
+            f"{n} {100 * v['effectiveness']:.1f}% / {100 * v['cost']:.2f}%" for n, v in g.items())
+    lots = {}
+    for label, cap in CAPITALS.items():
+        g = _after_costs({n: h[n] for n in (REFERENCE, "Kalman, daily δ")}, book, ir, score, rolls,
+                         capital=cap, lot_units=LOT_UNITS, level=level)
+        lots[label] = {n: {"effectiveness": v["effectiveness"], "cost": v["cost"],
+                           "unhedged_days": v["unhedged_days"]} for n, v in g.items()}
+        out[f"whole lots of 75, {label}: variance removed / cost a year"] = "; ".join(
+            f"{n} {100 * v['effectiveness']:.1f}% / {100 * v['cost']:.2f}%" for n, v in g.items())
+    costs_chart(main, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    keep = {n: {k: v for k, v in m.items() if k != "net"} for n, m in main.items()}
+    (DATA / "costs.json").write_text(json.dumps({"main": keep, "grids": grids, "lots": lots,
+                                                 "deltas": deltas}, indent=1))
+    return out
+
+
 REPORTS = {"book": report_book, "kalman": report_kalman, "ratios": report_ratios,
-           "two": report_two}
+           "two": report_two, "costs": report_costs}

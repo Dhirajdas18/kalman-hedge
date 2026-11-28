@@ -1,0 +1,210 @@
+{
+ "main": {
+  "none": {
+   "effectiveness": 0.0,
+   "cost": 0.0,
+   "trades": 0.0,
+   "unhedged_days": 1.0,
+   "dm_t": 7.388547666549663,
+   "dm_p": 1.4832579608992091e-13
+  },
+  "fixed 1.0": {
+   "effectiveness": 0.48301204384138996,
+   "cost": 0.004444160026062323,
+   "trades": 24.005099150141646,
+   "unhedged_days": 0.0,
+   "dm_t": 2.084338742450103,
+   "dm_p": 0.037129365629862354
+  },
+  "rolling 252 days": {
+   "effectiveness": 0.5005873250766466,
+   "cost": 0.005890438599161382,
+   "trades": 33.938243626062324,
+   "unhedged_days": 0.0,
+   "dm_t": 0.20440103005837107,
+   "dm_p": 0.8380401253071323
+  },
+  "rolling 60 days": {
+   "effectiveness": 0.4976263805836284,
+   "cost": 0.006392156251561645,
+   "trades": 67.2556657223796,
+   "unhedged_days": 0.0,
+   "dm_t": 0.41768872357819953,
+   "dm_p": 0.6761747179811026
+  },
+  "EWMA (63-day half-life)": {
+   "effectiveness": 0.5050764175495492,
+   "cost": 0.005927729476668493,
+   "trades": 37.24929178470255,
+   "unhedged_days": 0.0,
+   "dm_t": -0.8044525096609347,
+   "dm_p": 0.4211356858141746
+  },
+  "Blume, daily": {
+   "effectiveness": 0.5020577260454117,
+   "cost": 0.005431651958715006,
+   "trades": 30.21331444759207,
+   "unhedged_days": 0.0,
+   "dm_t": -0.5018796495613119,
+   "dm_p": 0.6157521810998892
+  },
+  "Blume, monthly": {
+   "effectiveness": 0.5014164679070128,
+   "cost": 0.0053960363420070415,
+   "trades": 27.523087818696887,
+   "unhedged_days": 0.0,
+   "dm_t": 0.0,
+   "dm_p": 1.0
+  },
+  "Kalman, daily \u03b4": {
+   "effectiveness": 0.5031639132190275,
+   "cost": 0.007338992158507891,
+   "trades": 103.05637393767707,
+   "unhedged_days": 0.0,
+   "dm_t": -0.1649144638721981,
+   "dm_p": 0.8690113077561963
+  },
+  "Kalman, with yesterday's NIFTY": {
+   "effectiveness": 0.5026258304092253,
+   "cost": 0.006438270170713802,
+   "trades": 73.05000000000001,
+   "unhedged_days": 0.0,
+   "dm_t": -0.13285208248620464,
+   "dm_p": 0.8943103635155669
+  },
+  "Kalman, weekly \u03b4": {
+   "effectiveness": 0.4948036905533413,
+   "cost": 0.005428781974530229,
+   "trades": 25.039801699716715,
+   "unhedged_days": 0.0,
+   "dm_t": 1.6770403866355656,
+   "dm_p": 0.09353458463927122
+  },
+  "Kalman, per stock": {
+   "effectiveness": 0.5082315834753189,
+   "cost": 0.005930131693571569,
+   "trades": 38.07705382436261,
+   "unhedged_days": 0.0,
+   "dm_t": -0.9514424991464036,
+   "dm_p": 0.3413797949120734
+  }
+ },
+ "grids": {
+  "band 0": {
+   "Blume, monthly": {
+    "effectiveness": 0.5013703934862082,
+    "cost": 0.0054089338601829694
+   },
+   "Blume, daily": {
+    "effectiveness": 0.5041259152201686,
+    "cost": 0.005740653474289803
+   },
+   "Kalman, daily \u03b4": {
+    "effectiveness": 0.5038579204461628,
+    "cost": 0.007970338768669927
+   },
+   "Kalman, per stock": {
+    "effectiveness": 0.5096844687630958,
+    "cost": 0.006359733788733726
+   }
+  },
+  "band 0.10": {
+   "Blume, monthly": {
+    "effectiveness": 0.4981764478441578,
+    "cost": 0.005382505929093291
+   },
+   "Blume, daily": {
+    "effectiveness": 0.4998388559070279,
+    "cost": 0.005425240212839515
+   },
+   "Kalman, daily \u03b4": {
+    "effectiveness": 0.49888253138357064,
+    "cost": 0.006964784446816209
+   },
+   "Kalman, per stock": {
+    "effectiveness": 0.5072097975648326,
+    "cost": 0.005882391935436229
+   }
+  },
+  "slippage 0.02%": {
+   "Blume, monthly": {
+    "effectiveness": 0.5011556038933411,
+    "cost": 0.008313332418917721
+   },
+   "Blume, daily": {
+    "effectiveness": 0.5017847030425526,
+    "cost": 0.008364785428748682
+   },
+   "Kalman, daily \u03b4": {
+    "effectiveness": 0.50268677471596,
+    "cost": 0.011223362932647167
+   },
+   "Kalman, per stock": {
+    "effectiveness": 0.507942384265728,
+    "cost": 0.009127206555376813
+   }
+  },
+  "slippage 0.05%": {
+   "Blume, monthly": {
+    "effectiveness": 0.5002240077925504,
+    "cost": 0.01706522064964976
+   },
+   "Blume, daily": {
+    "effectiveness": 0.5008161666902649,
+    "cost": 0.01716418583884971
+   },
+   "Kalman, daily \u03b4": {
+    "effectiveness": 0.5010914264067705,
+    "cost": 0.02287647525506499
+   },
+   "Kalman, per stock": {
+    "effectiveness": 0.5069033538624141,
+    "cost": 0.01871843114079254
+   }
+  }
+ },
+ "lots": {
+  "\u20b91 crore": {
+   "Blume, monthly": {
+    "effectiveness": 0.5000442086480943,
+    "cost": 0.005395979593241487,
+    "unhedged_days": 0.0
+   },
+   "Kalman, daily \u03b4": {
+    "effectiveness": 0.5019739675753867,
+    "cost": 0.007368760432130222,
+    "unhedged_days": 0.0
+   }
+  },
+  "\u20b95 crore": {
+   "Blume, monthly": {
+    "effectiveness": 0.5005358902066073,
+    "cost": 0.005361972782446899,
+    "unhedged_days": 0.0
+   },
+   "Kalman, daily \u03b4": {
+    "effectiveness": 0.5039591890917576,
+    "cost": 0.007131707667135606,
+    "unhedged_days": 0.0
+   }
+  },
+  "\u20b925 crore": {
+   "Blume, monthly": {
+    "effectiveness": 0.5014402290963496,
+    "cost": 0.005334233071909967,
+    "unhedged_days": 0.0
+   },
+   "Kalman, daily \u03b4": {
+    "effectiveness": 0.5033607201463615,
+    "cost": 0.007104710485253544,
+    "unhedged_days": 0.0
+   }
+  }
+ },
+ "deltas": {
+  "day": 68.12920690579608,
+  "lag": 21.54434690031882,
+  "week": 0.001033513282498578,
+  "hold": 1.0
+ }
+}

@@ -80,3 +80,18 @@ was below zero on $bankneg of days, so the “hedge” would usually have meant 
     `<tr><td>${n}</td><td>${(100 * r.effectiveness).toFixed(1)}%</td><td>${n === "Blume, monthly" ? "—" : `${r.dm_t.toFixed(2)} (${r.dm_p.toFixed(3)})`}</td></tr>`).join("");
 })();
 </script>
+<h3 id="costs">After costs</h3>
+<p class="note">How to read it: each ratio run as a NIFTY futures short on a ₹1 crore book, 2015-2019. The hedge
+is resized only when the ratio moves more than 5% of the book, rolled to the next month at each expiry, and pays
+Zerodha’s futures charges (STT at each date’s rate) and 0.01% slippage each way. Orders include the two at each
+roll.</p>
+<div class="table-scroll"><table class="data" id="c-table">
+<thead><tr><th scope="col">Ratio</th><th scope="col">Variance removed after costs</th><th scope="col">Cost a year</th><th scope="col">Orders a year</th><th scope="col">t vs Blume monthly (p)</th></tr></thead>
+<tbody></tbody></table></div>
+<script>
+(() => {
+  const M = $costs;
+  document.querySelector("#c-table tbody").innerHTML = Object.entries(M).filter(([n]) => n !== "none").map(([n, r]) =>
+    `<tr${n === "Blume, monthly" ? ' class="pick"' : ""}><td>${n}</td><td>${(100 * r.effectiveness).toFixed(1)}%</td><td>${(100 * r.cost).toFixed(2)}%</td><td>${r.trades.toFixed(0)}</td><td>${n === "Blume, monthly" ? "—" : `${r.dm_t.toFixed(2)} (${r.dm_p.toFixed(3)})`}</td></tr>`).join("");
+})();
+</script>

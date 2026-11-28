@@ -81,3 +81,16 @@ def test_report_two_runs(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "two.json").read_text())
     assert "Kalman, two hedges" in d["methods"] and out
     assert (tmp_path / "two.png").exists()
+
+
+def test_report_costs_runs(tmp_path, monkeypatch):
+    p, i = fake()
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_inputs", lambda end: (p, i))
+    rolls = set(pd.bdate_range("2015-01-29", periods=12, freq="BME"))
+    monkeypatch.setattr(r, "_roll_days", lambda end: rolls)
+    monkeypatch.setattr(r, "SCORE_START", "2015-03-01")
+    out = r.report_costs(tmp_path)
+    d = json.loads((tmp_path / "costs.json").read_text())
+    assert d["main"]["Blume, monthly"]["cost"] > 0 and out
+    assert (tmp_path / "costs.png").exists()

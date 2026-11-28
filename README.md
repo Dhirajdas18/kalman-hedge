@@ -16,7 +16,7 @@ book being hedged and how each hedge ratio does.
 - [x] A Kalman filter from scratch, its noise settings fitted by maximum likelihood, tested on known answers
 - [x] One hedge (NIFTY): Kalman against fixed, rolling, EWMA and Blume ratios
 - [x] Two hedges: NIFTY plus Bank NIFTY
-- [ ] Whole lots, rolls and costs
+- [x] Whole lots, rolls and costs
 - [ ] Once-only checks on later years
 - [ ] What to use
 
@@ -102,11 +102,32 @@ each tested against the one-hedge Blume monthly.
   zero on 71% of days, so it would usually have meant buying Bank NIFTY; the NIFTY ratio beside it averaged
   1.43.
 
+### 5. After costs the hedge costs about 0.5-0.7% of the book a year; no Kalman version beats Blume
+
+<a href="docs/img/costs.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/costs.png"><img src="docs/img/costs.gif" alt="Each hedge ratio's variance removed after costs (48.3% to 50.8%) against its cost a year (0.44% to 0.73% of the book), 2015-2019" width="720"></picture></a>
+
+Each ratio becomes a NIFTY futures short on a ₹1 crore book, 2015-2019. The same trading rule for all: resize
+only when the ratio moves more than 5% of the book, roll the whole position to the next month on each of the 60
+expiry days, and pay Zerodha's futures charges (brokerage up to ₹20 an order, STT on sells at each date's rate,
+stamp duty, exchange, SEBI and GST charges) plus 0.01% slippage each way. The position is held by value; whole
+lots are tried with 75 units of NIFTY per lot (NSE's lot from late 2015; other years assumed the same). Each
+after-cost hedged series is compared with Blume monthly by the Diebold–Mariano test.
+
+- **Hedging costs about half a percent a year, most of it rolls.** Blume monthly: 0.54% of the book a year
+  over 28 orders; a fixed 1.0 hedge, which only rolls, 0.44%.
+- **The daily Kalman ratio pays for its restlessness.** 103 orders and 0.73% a year, for 50.3% of the variance
+  removed against Blume monthly's 50.1% (t −0.16, p 0.869).
+- **The best Kalman still isn't significantly better.** One filter per stock: 50.8% removed at 0.59% a year
+  (t −0.95, p 0.341).
+- **The band and the lots barely matter.** Re-hedging at every change or only past 10% moves each method by
+  at most 0.4 points; whole lots at ₹1, 5 and 25 crore keep Blume monthly at 50.0-50.1% and 0.53-0.54%.
+- **Slippage matters more.** At 0.05% each way Blume monthly costs 1.71% a year and the daily Kalman 2.29%.
+
 ## Quick start
 
 ```bash
 uv sync
-KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios, two
+KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios, two, costs
 uv run python scripts/build_site.py              # site/index.html from docs/data
 uv run pytest
 ```
@@ -121,6 +142,8 @@ not committed, and nothing after 26 Nov 2025 is read from it. Tests run on hand-
 - `src/kh/book.py`: the top-20 momentum book from each month's top 200.
 - `src/kh/kalman.py`: the Kalman filter with drifting betas, the likelihood fit of δ, the smoother.
 - `src/kh/ratios.py`: the hedge ratios and the Diebold–Mariano test.
+- `src/kh/costs.py`, `implement.py`: Zerodha futures charges by date; a ratio turned into a
+  rolled, banded futures position.
 - `src/kh/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: methods are chosen on 2014-2019 (2013 only as lookback) and checked once on 2020-2022 and
   2023 – Nov 2025; annual figures by calendar time.
