@@ -61,3 +61,11 @@ def test_loglik_peaks_near_truth():
     assert loglik(y, X, 0.5)[0] > loglik(y, X, 1e-3)[0]
     assert loglik(y, X, 0.5)[0] > loglik(y, X, 50.0)[0]
     assert loglik(y, X, 0.5)[1] == pytest.approx(1e-4, rel=0.2)
+
+
+def test_short_sample_fit_not_pulled_up_by_the_start():
+    # a tight starting prior made the filter catch up slowly, and the likelihood then favoured a
+    # large δ (a true 0.05 came out near 5); with a diffuse prior it stays in range
+    y, X, _ = walk(1500, delta=0.05, seed=3)
+    d, _ = fit_delta(y, X, grid=np.logspace(-3, 2, 31))
+    assert d < 0.5

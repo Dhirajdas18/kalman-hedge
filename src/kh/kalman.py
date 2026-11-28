@@ -6,10 +6,12 @@ likelihood), so δ — how fast the betas may drift relative to the noise — is
 import numpy as np
 
 
-def kfilter(y: np.ndarray, X: np.ndarray, delta: float, theta0=None, p0: float = 1e2) -> dict:
+def kfilter(y: np.ndarray, X: np.ndarray, delta: float, theta0=None, p0: float = 1e6) -> dict:
     """`pred[t]` = θ_{t|t−1} (yesterday's estimate: what a hedge on day t may use),
     `post[t]` = θ_{t|t}, innovations `e`, their variances `S` (in units of R), posterior
-    covariances `P`. A day with a missing y or x is skipped: the prediction carries forward."""
+    covariances `P`. A day with a missing y or x is skipped: the prediction carries forward.
+    `p0`: starting variance in units of R; diffuse by default, since a tight start makes the filter
+    catch up slowly and the likelihood then favours too large a δ."""
     n, k = X.shape
     theta = np.zeros(k) if theta0 is None else np.asarray(theta0, float)
     P = np.eye(k) * p0

@@ -28,3 +28,24 @@ def test_report_book_runs(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "book.json").read_text())
     assert 0.5 < d["book"]["beta"] < 2 and out
     assert (tmp_path / "book.png").exists()
+
+
+def test_rolling_beta_uses_past_only():
+    idx = pd.bdate_range("2014-01-01", periods=80)
+    x = pd.Series(np.random.default_rng(1).normal(0, 0.01, 80), index=idx)
+    y = 1.5 * x
+    b = r.rolling_beta(y, x, 20)
+    assert b.iloc[21] == __import__("pytest").approx(1.5)
+    y2 = y.copy()
+    y2.iloc[50] += 1.0
+    assert r.rolling_beta(y2, x, 20).iloc[50] == b.iloc[50]  # day 50 uses days 30-49 only
+
+
+def test_report_kalman_runs(tmp_path, monkeypatch):
+    p, i = fake()
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_inputs", lambda end: (p, i))
+    out = r.report_kalman(tmp_path, seeds=3, n_days=400)
+    d = json.loads((tmp_path / "kalman.json").read_text())
+    assert d["synthetic"] and d["lake"]["delta"] > 0 and out
+    assert (tmp_path / "kalman.png").exists()
