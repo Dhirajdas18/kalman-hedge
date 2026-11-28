@@ -56,10 +56,10 @@ days too, is shown only as the look-ahead it is.
 - **There, the filter beats rolling betas.** Error in beta at true δ = 0.5: 0.079 for the filter with its own
   fitted δ, 0.084 for a 252-day rolling beta, 0.135 for a 60-day one; at δ = 5, 0.153 against 0.210 and 0.167.
 - **The smoother looks better only because it peeks.** 0.061 at δ = 0.5, by using days that hadn't happened.
-- **On the book's daily returns the fit says the beta jumps 8% a day.** δ = 68.1 (anything from 31.6 to 100 fits
+- **On the book's daily returns the fit says the beta moves about 0.08 a day.** δ = 68.1 (anything from 31.6 to 100 fits
   about as well), so yesterday's Kalman beta swings from 0.30 to 2.54 over 2015-2019, against 0.31 to 1.99 for
   a 63-day rolling beta.
-- **That is mostly the book reacting a day late, not a moving beta.** Adding yesterday's NIFTY return to the
+- **Most of that drift goes away once timing and daily noise are taken out.** Adding yesterday's NIFTY return to the
   model (correlation with the book 0.110) cuts δ to 21.5; on weekly returns (309 weeks) δ falls to 0.001, the
   bottom of the grid: no measurable drift. A daily Kalman hedge would trade on noise; finding 3 tests what that
   costs.
