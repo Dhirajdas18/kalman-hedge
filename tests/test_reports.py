@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import kh.reports as r
 
@@ -16,7 +17,8 @@ def fake():
         rows += [{"date": d, "symbol": f"S{j}", "adj_close": px[i], "in_uni": True}
                  for i, d in enumerate(idx)]
     idx_df = pd.DataFrame({"nifty": 100 * np.cumprod(1 + mkt),
-                           "bank": 100 * np.cumprod(1 + mkt * 1.2)}, index=idx)
+                           "bank": 100 * np.cumprod(1 + mkt * 1.2),
+                           "div": (np.arange(len(idx)) * 0.4) % 100}, index=idx)
     return pd.DataFrame(rows), idx_df
 
 
@@ -117,7 +119,8 @@ def test_report_checks_needs_both_conditions(tmp_path, monkeypatch):
     main = {"Blume, monthly": dict(m), "Kalman, per stock": dict(m, dm_t=-3.0, dm_p=0.003,
                                                                     effectiveness=0.52)}
     (tmp_path / "costs.json").write_text(json.dumps({"main": main}))
-    win = {"days": 10, "Blume, monthly": dict(m), "Kalman, per stock": dict(m, effectiveness=0.49)}
+    win = {"days": 10, "Blume, monthly": dict(m), "Kalman, per stock": dict(m, effectiveness=0.49),
+           "Kalman, daily δ": dict(m)}
     chk = tmp_path / "check.json"
     chk.write_text(json.dumps({"a": win, "b": win}))
     monkeypatch.setattr(r, "DATA", tmp_path)
@@ -135,3 +138,22 @@ def test_report_verdict_reads_saved_results(tmp_path, monkeypatch):
     out = r.report_verdict(tmp_path)
     assert any("worst month" in k for k in out)
     assert (tmp_path / "verdict.png").exists()
+
+
+def test_dividend_yield_from_points():
+    idx = pd.bdate_range("2016-03-28", periods=6)
+    df = pd.DataFrame({"nifty": [100.0] * 6, "div": [90.0, 91.0, 0.5, 1.5, np.nan, 2.5]}, index=idx)
+    q = r.dividend_yield(df)
+    assert q.iloc[1] == 0.01 and q.iloc[2] == 0.005  # a reset day counts its own points
+    assert q.iloc[4] == q.dropna().mean() or np.isfinite(q.iloc[4])
+
+
+def test_dividend_yield_handles_gaps_and_small_dips():
+    idx = pd.bdate_range("2016-03-24", periods=8)
+    pts = [90.0, 91.0, np.nan, 92.0, 91.9, 0.5, 1.5, 2.5]  # gap, a tiny dip, then the April reset
+    q = r.dividend_yield(pd.DataFrame({"nifty": [100.0] * 8, "div": pts}, index=idx))
+    assert q.iloc[2] == 0 and q.iloc[3] == pytest.approx(0.01)  # the gap's points land once
+    assert q.iloc[4] == 0  # a small dip is not a reset
+    assert q.iloc[5] == pytest.approx(0.005)  # the reset day counts its own points
+    # day 0 has no previous value
+    assert q.iloc[1:].sum() == pytest.approx((1 + 1 + 0.5 + 1 + 1) / 100)

@@ -59,7 +59,8 @@ def report_book(out_dir: Path) -> dict:
     panel, idx = _inputs(PICK_END)
     b = momentum_book(panel, SIGNAL_START, PICK_END)
     ir = idx.pct_change(fill_method=None)
-    days = b["ret"].index.intersection(ir.dropna().index)
+    ir["q"] = dividend_yield(idx)
+    days = b["ret"].index.intersection(ir[["nifty", "bank"]].dropna().index)
     book, nifty, bank = b["ret"].loc[days], ir["nifty"].loc[days], ir["bank"].loc[days]
     held = list(b["holdings"].values())
     changes = [len(set(b) - set(a)) for a, b in zip(held, held[1:], strict=False)]
@@ -102,7 +103,8 @@ def _book_and_nifty(end: str):
     panel, idx = _inputs(end)
     b = momentum_book(panel, SIGNAL_START, end)
     ir = idx.pct_change(fill_method=None)
-    days = b["ret"].index.intersection(ir.dropna().index)
+    ir["q"] = dividend_yield(idx)
+    days = b["ret"].index.intersection(ir[["nifty", "bank"]].dropna().index)
     return b, b["ret"].loc[days], ir.loc[days]
 
 
@@ -199,7 +201,7 @@ def report_kalman(out_dir: Path, seeds: int = 50, n_days: int = 1500) -> dict:
         f"{d_lag:.3g}; {d_week:.3g} ({len(wk)})")
     out["book vs yesterday's NIFTY: correlation; rolling 63-day beta min to max"] = (
         f"{lake['lag_corr']:.3f}; {lake['r63'][0]:.2f} to {lake['r63'][1]:.2f}")
-    out["book's Kalman beta (yesterday's), after 60 days: min to max"] = (
+    out["book's Kalman beta (yesterday's), from its 60th day (2014-2019): min to max"] = (
         f"{lake['range'][0]:.2f} to {lake['range'][1]:.2f}")
     kalman_chart(synth, lake, out_dir)
     DATA.mkdir(parents=True, exist_ok=True)
@@ -259,10 +261,29 @@ def hedge_ratios(panel, b, book, ir, deltas: dict | None = None) -> tuple[dict, 
     return h, deltas
 
 
-def hedged_returns(book: pd.Series, nifty: pd.Series, h: pd.Series) -> pd.Series:
-    """book − h·(NIFTY − cash): the futures leg earns the index minus the cash rate."""
+def dividend_yield(idx: pd.DataFrame) -> pd.Series:
+    """NIFTY's daily dividend yield from its dividend-points index (points paid so far this year,
+    reset each April): the day's new points over yesterday's level. Points are carried across
+    missing days, so a gap's dividends land once; only a fall below half the previous value counts
+    as the yearly reset. Days before the series starts (April 2015) get the average daily yield."""
+    pts = idx["div"]
+    start = pts.first_valid_index()
+    p = pts.ffill()
+    step = p.diff()
+    reset = p < 0.5 * p.shift(1)
+    step = step.where(~reset, p).clip(lower=0)
+    q = step / idx["nifty"].shift(1)
+    q = q.where(q.index > start)
+    return q.fillna(q.mean()).where(q.index > start, q.mean()).fillna(0.0)
+
+
+def hedged_returns(book: pd.Series, nifty: pd.Series, h: pd.Series,
+                   q: pd.Series | None = None) -> pd.Series:
+    """book − h·(NIFTY + dividend − cash): a future tracks the index plus its dividends minus the
+    cash rate, so a short gives up the dividends and earns the cash rate."""
     dt = book.index.to_series().diff().dt.days.fillna(1) / 365.25
-    return book - h * (nifty - RF * dt)
+    q = 0.0 if q is None else q.reindex(book.index).fillna(0)
+    return book - h * (nifty + q - RF * dt)
 
 
 def ratios_chart(res: dict, paths: dict, out_dir: Path) -> None:
@@ -302,15 +323,16 @@ def report_ratios(out_dir: Path) -> dict:
 
     b = momentum_book(panel, SIGNAL_START, PICK_END)
     ir = idx.pct_change(fill_method=None)
-    days = b["ret"].index.intersection(ir.dropna().index)
+    ir["q"] = dividend_yield(idx)
+    days = b["ret"].index.intersection(ir[["nifty", "bank"]].dropna().index)
     book, ir = b["ret"].loc[days], ir.loc[days]
     h, deltas = hedge_ratios(panel, b, book, ir)
     ready = pd.concat(h, axis=1).notna().all(axis=1).to_numpy()
     score = (book.index >= pd.Timestamp(SCORE_START)) & ready  # every method on the same days
     base_var = float(book[score].var())
-    hedged = {n: hedged_returns(book, ir["nifty"], v)[score] for n, v in h.items()}
+    hedged = {n: hedged_returns(book, ir["nifty"], v, ir["q"])[score] for n, v in h.items()}
     res, out = {}, {"δ used (daily, with lag, weekly converted to daily, per stock)": ", ".join(
-        f"{v:.3g}" for v in deltas.values())}
+        f"{v:.3g}" for v in deltas.values()), "days scored": int(score.sum())}
     for n, e in hedged.items():
         hv = h[n][score]
         nif = ir["nifty"][score]
@@ -335,7 +357,9 @@ def report_ratios(out_dir: Path) -> dict:
 
 def _two_hedged(book, ir, H: pd.DataFrame) -> pd.Series:
     dt = book.index.to_series().diff().dt.days.fillna(1) / 365.25
-    return book - H["nifty"] * (ir["nifty"] - RF * dt) - H["bank"] * (ir["bank"] - RF * dt)
+    # Bank NIFTY's dividends aren't in the lake: its leg carries the cash rate only
+    return (book - H["nifty"] * (ir["nifty"] + ir["q"] - RF * dt)
+            - H["bank"] * (ir["bank"] - RF * dt))
 
 
 def two_chart(res: dict, bank: dict, out_dir: Path) -> None:
@@ -369,7 +393,8 @@ def report_two(out_dir: Path) -> dict:
     panel, idx = _inputs(PICK_END)
     b = momentum_book(panel, SIGNAL_START, PICK_END)
     ir = idx.pct_change(fill_method=None)
-    days = b["ret"].index.intersection(ir.dropna().index)
+    ir["q"] = dividend_yield(idx)
+    days = b["ret"].index.intersection(ir[["nifty", "bank"]].dropna().index)
     book, ir = b["ret"].loc[days], ir.loc[days]
     X = ir[["nifty", "bank"]]
     grid = np.logspace(-3, 3, 37)
@@ -387,7 +412,7 @@ def report_two(out_dir: Path) -> dict:
     one = {REFERENCE: R.blume(book, ir["nifty"], monthly=True),
            "Blume, daily": R.blume(book, ir["nifty"])}
     hedged = {n: _two_hedged(book, ir, H) for n, H in two.items()}
-    hedged |= {n: hedged_returns(book, ir["nifty"], h) for n, h in one.items()}
+    hedged |= {n: hedged_returns(book, ir["nifty"], h, ir["q"]) for n, h in one.items()}
     ready = pd.concat(hedged, axis=1).notna().all(axis=1).to_numpy()
     score = (book.index >= pd.Timestamp(SCORE_START)) & ready
     base = float(book[score].var())
@@ -436,7 +461,8 @@ def _setup(end: str):
     panel, idx = _inputs(end)
     b = momentum_book(panel, SIGNAL_START, end)
     ir = idx.pct_change(fill_method=None)
-    days = b["ret"].index.intersection(ir.dropna().index)
+    ir["q"] = dividend_yield(idx)
+    days = b["ret"].index.intersection(ir[["nifty", "bank"]].dropna().index)
     book, ir, level = b["ret"].loc[days], ir.loc[days], idx["nifty"].loc[days]
     h, deltas = hedge_ratios(panel, b, book, ir)
     ready = pd.concat(h, axis=1).notna().all(axis=1).to_numpy()
@@ -453,7 +479,7 @@ def _after_costs(h, book, ir, score, rolls, **kw) -> dict:
     for n, ratio in h.items():
         x = implement(ratio.shift(-1), book, ir["nifty"], kw.get("capital", CAPITAL),
                       kw.get("band", BAND), kw.get("slippage", 0.0001), rolls,
-                      kw.get("lot_units"), kw.get("level"))
+                      kw.get("lot_units"), kw.get("level"), ir["q"])
         x = x[score]
         yrs = (x.index[-1] - x.index[0]).days / 365.25
         out[n] = {"net": x["net"], "effectiveness": 1 - float(x["net"].var()) / base,
@@ -547,7 +573,8 @@ def _window(a: str, b: str, deltas: dict) -> dict:
     start = str((pd.Timestamp(a) - pd.DateOffset(years=2)).date())
     bk = momentum_book(panel, start, b)
     ir = idx.pct_change(fill_method=None)
-    days = bk["ret"].index.intersection(ir.dropna().index)
+    ir["q"] = dividend_yield(idx)
+    days = bk["ret"].index.intersection(ir[["nifty", "bank"]].dropna().index)
     book, ir = bk["ret"].loc[days], ir.loc[days]
     h, _ = hedge_ratios(panel, bk, book, ir, deltas=deltas)
     ready = pd.concat(h, axis=1).notna().all(axis=1).to_numpy()
@@ -614,6 +641,8 @@ def report_checks(out_dir: Path) -> dict:
                 f"{cw['dm_t']:+.2f} ({cw['dm_p']:.3f})")
             best = max((n for n in c if n not in ("days", "none")),
                        key=lambda n: c[n]["effectiveness"])
+            out[f"{label}: Kalman daily δ variance removed"] = (
+                f"{100 * c['Kalman, daily δ']['effectiveness']:.1f}%")
             out[f"{label}: best ratio after costs; Blume monthly cost a year"] = (
                 f"{best} {100 * c[best]['effectiveness']:.1f}%; {100 * cr['cost']:.2f}%")
         res["checks"] = chk
@@ -645,8 +674,8 @@ def verdict_chart(main: dict, out_dir: Path) -> None:
         ax.set_xlabel("% of the book")
         ax.set_title(title, loc="left")
         ax.grid(axis="y", visible=False)
-    fig.suptitle("Hedging the book with NIFTY, 2015-2019: nearly the same return, half the "
-                 "worst month",
+    fig.suptitle("Hedging the book with NIFTY, 2015-2019: half the worst month, about 2 points "
+                 "a year less",
                  x=0.01, ha="left", fontweight="bold")
     fig.subplots_adjust(wspace=0.08, left=0.2, top=0.82)
     plots.save(fig, out_dir, "verdict")

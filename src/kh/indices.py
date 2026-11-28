@@ -8,11 +8,13 @@ import pandas as pd
 from kh.data import LAST_DAY, START, lake
 
 ALIASES = {"nifty": ("S&P CNX Nifty", "CNX Nifty", "Nifty 50"),
-           "bank": ("Nifty Bank", "CNX Bank", "Bank Nifty")}
+           "bank": ("Nifty Bank", "CNX Bank", "Bank Nifty"),
+           "div": ("Nifty50 Dividend Points",)}  # NIFTY dividends so far this year, in index points
 
 
 def index_closes(lake_dir=None, end: str = LAST_DAY, start: str = START) -> pd.DataFrame:
-    """Daily closes, columns `nifty` and `bank`, for files dated in [start, min(end, LAST_DAY)]."""
+    """Daily closes, columns `nifty`, `bank` and `div` (NIFTY's dividend points, reset each
+    year), for files dated in [start, min(end, LAST_DAY)]."""
     end = min(pd.Timestamp(end), pd.Timestamp(LAST_DAY))
     files = [f for f in sorted(Path(lake(lake_dir), "index").glob("*.parquet"))
              if pd.Timestamp(start) <= pd.Timestamp(f.stem) <= end]

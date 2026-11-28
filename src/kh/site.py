@@ -51,10 +51,13 @@ def method_section(_: dict) -> str:
 <li>The book: every month-end, the 20 stocks of that month’s top 200 with the strongest 12-month
 momentum (skipping the last month), held in equal amounts until the next month-end.</li>
 <li>Index returns from NSE’s daily index closes; a futures position is modelled as the index return
-minus the cash rate.</li>
+plus its dividends minus the cash rate.</li>
 <li>What to use: short NIFTY futures at the Blume beta, set monthly. It halved the book’s worst
-month in 2015-2019 for about half a percent a year; no Kalman version passed the test fixed in
-advance, and Bank NIFTY added nothing.</li>
+month in 2015-2019 and cost about 2 points of return a year (NIFTY’s return over cash given up,
+plus about half a percent of trading costs); no Kalman version passed the test fixed in advance,
+and Bank NIFTY added nothing.</li>
+<li>Book returns are price returns (no stock dividends in the archive); NIFTY’s dividends are
+included in the futures leg; Bank NIFTY’s are not.</li>
 </ul>"""
 
 

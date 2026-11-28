@@ -51,3 +51,12 @@ def test_whole_lots():
     assert out["held"].iloc[0] == pytest.approx(13 * 75 * 10000 / 1e7)
     assert out["held"].iloc[2] == pytest.approx(3 * 75 * 10000 / 1e7)
     assert np.isclose(out["held"].iloc[1], out["held"].iloc[0])
+
+
+def test_dividends_reduce_what_the_short_earns():
+    idx, book, nifty = series(3)
+    h = pd.Series([1.0, 1.0, 1.0], index=idx)
+    q = pd.Series([0.0, 0.001, 0.0], index=idx)  # a 0.1% dividend on day 1
+    a = implement(h, book, nifty, 1e7, band=0.0, slippage=0.0, roll_days=set())
+    b = implement(h, book, nifty, 1e7, band=0.0, slippage=0.0, roll_days=set(), dividend=q)
+    assert b["net"].iloc[1] == pytest.approx(a["net"].iloc[1] - 0.001)

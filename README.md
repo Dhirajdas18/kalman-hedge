@@ -57,7 +57,7 @@ days too, is shown only as the look-ahead it is.
   fitted δ, 0.084 for a 252-day rolling beta, 0.135 for a 60-day one; at δ = 5, 0.153 against 0.210 and 0.167.
 - **The smoother looks better only because it peeks.** 0.061 at δ = 0.5, by using days that hadn't happened.
 - **On the book's daily returns the fit says the beta moves about 0.08 a day.** δ = 68.1 (anything from 31.6 to 100 fits
-  about as well), so yesterday's Kalman beta swings from 0.30 to 2.54 over 2015-2019, against 0.31 to 1.99 for
+  about as well), so yesterday's Kalman beta swings from 0.30 to 2.54 over 2014-2019, against 0.31 to 1.99 for
   a 63-day rolling beta.
 - **Most of that drift goes away once timing and daily noise are taken out.** Adding yesterday's NIFTY return to the
   model (correlation with the book 0.110) cuts δ to 21.5; on weekly returns (309 weeks) δ falls to 0.001, the
@@ -66,9 +66,10 @@ days too, is shown only as the look-ahead it is.
 
 ### 3. Before costs every sensible ratio removes about half the swing; no Kalman version beats Blume
 
-<a href="docs/img/ratios.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/ratios.png"><img src="docs/img/ratios.gif" alt="Left: share of the book's daily variance removed by each hedge ratio, 2015-2019, between 48.3% and 51.0%. Right: the daily Kalman ratio swinging between 0.4 and 2.5 against the steadier monthly Blume and weekly Kalman ratios" width="720"></picture></a>
+<a href="docs/img/ratios.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/ratios.png"><img src="docs/img/ratios.gif" alt="Left: share of the book's daily variance removed by each hedge ratio, 2015-2019, between 48.3% and 51.0%. Right: the daily Kalman ratio swinging far more than the monthly Blume and weekly Kalman ratios" width="720"></picture></a>
 
-The book is hedged by shorting NIFTY futures (the index return minus the cash rate) in proportion to each ratio,
+The book is hedged by shorting NIFTY futures (the index return plus its dividends minus the cash rate) in
+proportion to each ratio,
 always the ratio known at the previous close, on 1,183 days in 2015-2019 where every method has a value (2014
 is warm-up). Ratios: fixed 1.0; rolling 252- and 60-day betas; an EWMA beta; the Blume beta (0.67 × the 252-day
 beta + 0.33) updated daily and monthly, the monthly one being the reference plan; and four Kalman versions:
@@ -80,10 +81,10 @@ values were fitted on 2014-2019 itself.
 - **Every beta-based ratio removes about half the variance.** 49.7% to 51.0%, Blume monthly 50.2%; a fixed 1.0
   removes 48.3% and leaves a beta of 0.22, because the book's beta is about 1.2. Nothing can remove much more:
   NIFTY explains about half of the book's swing (finding 1).
-- **No Kalman version beats Blume monthly.** The best, one filter per stock, removes 51.0% (t −1.26, p 0.206);
-  the daily-δ Kalman 50.5% (t −0.27, p 0.788); the weekly-δ one 49.7%.
+- **No Kalman version beats Blume monthly.** The best, one filter per stock, removes 51.0% (t −1.27, p 0.205);
+  the daily-δ Kalman 50.5% (t −0.28, p 0.781); the weekly-δ one 49.7%.
 - **Updating Blume daily instead of monthly is the one significant gain, and it is small.** 50.5% against
-  50.2% (t −2.50, p 0.012).
+  50.2% (t −2.51, p 0.012).
 - **The daily Kalman ratio is restless.** It moves 0.050 a day on average, against 0.002 for Blume monthly
   and 0.001 for the weekly Kalman; finding 5 prices that turnover.
 
@@ -94,7 +95,8 @@ values were fitted on 2014-2019 itself.
 The same book hedged with NIFTY and Bank NIFTY together, each with its own ratio from a multiple regression:
 rolling 252 days, EWMA (63-day half-life), and a two-factor Kalman filter with δ fitted on daily returns or on
 weekly returns, all known at the previous close; 2015-2019, before costs, on days every method has a value,
-each tested against the one-hedge Blume monthly.
+each tested against the one-hedge Blume monthly. Bank NIFTY's dividends aren't in the archive, so its leg
+carries the cash rate only.
 
 - **Two hedges remove no more than one.** 50.1% to 50.5% of the daily variance, against 50.2% for Blume monthly
   on NIFTY alone; no difference is significant (t between −0.46 and +0.13).
@@ -106,19 +108,20 @@ each tested against the one-hedge Blume monthly.
 
 <a href="docs/img/costs.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/costs.png"><img src="docs/img/costs.gif" alt="Each hedge ratio's variance removed after costs (48.3% to 50.8%) against its cost a year (0.44% to 0.73% of the book), 2015-2019" width="720"></picture></a>
 
-Each ratio becomes a NIFTY futures short on a ₹1 crore book, 2015-2019. The same trading rule for all: resize
+Each ratio becomes a NIFTY futures short on a ₹1 crore book, 2015-2019 (a future earns the index plus its
+dividends, from NSE's NIFTY dividend-points index, minus the cash rate). The same trading rule for all: resize
 only when the ratio moves more than 5% of the book, roll the whole position to the next month on each of the 60
 expiry days, and pay Zerodha's futures charges (brokerage up to ₹20 an order, STT on sells at each date's rate,
 stamp duty, exchange, SEBI and GST charges) plus 0.01% slippage each way. The position is held by value; whole
 lots are tried with 75 units of NIFTY per lot (NSE's lot from late 2015; other years assumed the same). Each
 after-cost hedged series is compared with Blume monthly by the Diebold–Mariano test.
 
-- **Hedging costs about half a percent a year, most of it rolls.** Blume monthly: 0.54% of the book a year
-  over 28 orders; a fixed 1.0 hedge, which only rolls, 0.44%.
+- **Trading the hedge costs about half a percent a year.** Blume monthly: 0.54% of the book a year over 28
+  orders; a fixed 1.0 hedge, which only rolls, 0.44%.
 - **The daily Kalman ratio pays for its restlessness.** 103 orders and 0.73% a year, for 50.3% of the variance
-  removed against Blume monthly's 50.1% (t −0.16, p 0.869).
+  removed against Blume monthly's 50.1% (t −0.18, p 0.861).
 - **The best Kalman still isn't significantly better.** One filter per stock: 50.8% removed at 0.59% a year
-  (t −0.95, p 0.341).
+  (t −0.95, p 0.342).
 - **The band and the lots barely matter.** Re-hedging at every change or only past 10% moves each method by
   at most 0.4 points; whole lots at ₹1, 5 and 25 crore keep Blume monthly at 50.0-50.1% and 0.53-0.54%.
 - **Slippage matters more.** At 0.05% each way Blume monthly costs 1.71% a year and the daily Kalman 2.29%.
@@ -134,25 +137,28 @@ lower with a test significant at 5% on 2014-2019, and lower again in both later 
 read once (2020-2022: 746 days; 2023 – Nov 2025: 715), the ratios given two years of earlier history.
 
 - **The rule fails at its first step.** On 2015-2019 the per-stock Kalman removed 50.8% against Blume monthly's
-  50.1%, not significant (t −0.95, p 0.341).
+  50.1%, not significant (t −0.95, p 0.342).
 - **It kept a small edge later.** 62.3% against 60.3% in 2020-2022 (t −2.57, p 0.010) and 39.5% against 39.4% in
   2023 – Nov 2025 (t −0.27, p 0.785).
 - **How much can be hedged moves far more than any method.** Blume monthly removed 50.1%, 60.3% and 39.4% in the
   three periods; the daily Kalman fell to 37.3% in 2023-2025, below Blume.
 - **Blume monthly cost 0.45% a year in 2020-2022 and 0.66% in 2023-2025.** 2023-2025 had been viewed in
-  earlier work for other questions.
+  earlier work for other questions. These windows were run before the final review added NIFTY's dividends to the
+  futures leg; on 2015-2019 that change moved every variance figure by at most 0.02 points.
 
 ### 7. What to use: hedge with NIFTY futures at the Blume beta, updated monthly
 
-<a href="docs/img/verdict.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/verdict.png"><img src="docs/img/verdict.gif" alt="2015-2019 after costs: return a year 6.3% unhedged, 5.9% with Blume monthly, 4.0% with the daily Kalman; worst month −16.9% unhedged, −8.0% with Blume monthly" width="720"></picture></a>
+<a href="docs/img/verdict.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/verdict.png"><img src="docs/img/verdict.gif" alt="2015-2019 after costs: return a year 6.3% unhedged, 4.2% with Blume monthly, 2.4% with the daily Kalman; worst month −16.9% unhedged, −8.1% with Blume monthly" width="720"></picture></a>
 
 `kh report verdict` puts the saved results of findings 1-6 side by side (nothing recomputed). Returns are the
-book's return on its own capital after the hedge and its costs, 2015-2019.
+book's return on its own capital after the hedge and its costs, 2015-2019. The book's returns are price returns
+(the archive has no stock dividends), so both hedged and unhedged figures leave out about the same dividends.
 
-- **The hedge halves the worst month for little return.** Unhedged: +6.3% a year, worst month −16.9%. Blume
-  monthly: +5.9% a year, worst month −8.0%, at 0.54% a year in costs.
-- **Kalman costs return without adding protection.** The per-stock filter: +5.1% a year, worst month −9.0%; the
-  daily one +4.0% and −9.6%.
+- **The hedge halves the worst month and costs about 2 points a year.** Unhedged: +6.3% a year, worst month
+  −16.9%. Blume monthly: +4.2% a year, worst month −8.1%. The 2.1-point gap is the NIFTY return over cash that
+  the short gives away plus 0.54% a year of trading costs.
+- **Kalman costs more return without adding protection.** The per-stock filter: +3.3% a year, worst month −9.1%;
+  the daily one +2.4% and −9.6%.
 - **No Kalman version passed the pre-registered test**, though the per-stock one removed a little more of the
   swing in every period (significantly only in 2020-2022).
 
@@ -161,7 +167,7 @@ book's return on its own capital after the hedge and its costs, 2015-2019.
 | Hedging a long momentum book | Short NIFTY futures at the Blume beta (0.67 × 252-day beta + 0.33), set monthly | Hedge at a fixed 1.0 when the book's beta is 1.2 (finding 3) |
 | Wanting a "smarter" ratio | Keep Blume; a per-stock Kalman edge is small and not reliably significant (findings 3, 6) | Fit a Kalman beta on daily returns: it chases a one-day lag and noise (finding 2) |
 | Adding a second index | Don't: Bank NIFTY adds nothing (finding 4) | Trust a negative "hedge" ratio |
-| Budgeting the hedge | About 0.5-0.7% of the book a year at 0.01% slippage, mostly rolls (findings 5, 6) | Re-hedge on every small move (more orders, no gain) |
+| Budgeting the hedge | About 0.5-0.7% of the book a year in trading costs at 0.01% slippage, plus NIFTY's return over cash given up (findings 5-7) | Re-hedge on every small move (more orders, no gain) |
 | Setting expectations | A NIFTY hedge removes roughly 40-60% of this book's swing, depending on the years (finding 6) | Expect a market-neutral book |
 
 ## Quick start

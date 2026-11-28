@@ -7,63 +7,63 @@
    "cost": 0.0,
    "trades": 0.0,
    "unhedged_days": 1.0,
-   "dm_t": 7.388547666549663,
-   "dm_p": 1.4832579608992091e-13
+   "dm_t": 7.392606878052494,
+   "dm_p": 1.438849039914203e-13
   },
   "fixed 1.0": {
-   "effectiveness": 0.48301204384138996,
-   "annual": 0.06196245596357719,
-   "worst_month": -0.10744527908262269,
+   "effectiveness": 0.48311319389604834,
+   "annual": 0.04815613317198797,
+   "worst_month": -0.1078709832892858,
    "cost": 0.004444160026062323,
    "trades": 24.005099150141646,
    "unhedged_days": 0.0,
-   "dm_t": 2.084338742450103,
-   "dm_p": 0.037129365629862354
+   "dm_t": 2.0792926117834694,
+   "dm_p": 0.03759046379127451
   },
   "rolling 252 days": {
-   "effectiveness": 0.5005873250766466,
-   "annual": 0.05333884781850373,
-   "worst_month": -0.08310051138441332,
+   "effectiveness": 0.5006109459169457,
+   "annual": 0.035391687801545446,
+   "worst_month": -0.08340224549017461,
    "cost": 0.005890438599161382,
    "trades": 33.938243626062324,
    "unhedged_days": 0.0,
-   "dm_t": 0.20440103005837107,
-   "dm_p": 0.8380401253071323
+   "dm_t": 0.20990939379052445,
+   "dm_p": 0.8337383903824072
   },
   "rolling 60 days": {
-   "effectiveness": 0.4976263805836284,
-   "annual": 0.047825302567046535,
-   "worst_month": -0.07505886474180412,
+   "effectiveness": 0.4977538757491433,
+   "annual": 0.030843390077116117,
+   "worst_month": -0.07575832529783111,
    "cost": 0.006392156251561645,
    "trades": 67.2556657223796,
    "unhedged_days": 0.0,
-   "dm_t": 0.41768872357819953,
-   "dm_p": 0.6761747179811026
+   "dm_t": 0.4109280470467049,
+   "dm_p": 0.6811252958670897
   },
   "EWMA (63-day half-life)": {
-   "effectiveness": 0.5050764175495492,
-   "annual": 0.049599694846790277,
-   "worst_month": -0.0761573213635045,
+   "effectiveness": 0.5051043798732693,
+   "annual": 0.03182578956518678,
+   "worst_month": -0.07643104063188433,
    "cost": 0.005927729476668493,
    "trades": 37.24929178470255,
    "unhedged_days": 0.0,
-   "dm_t": -0.8044525096609347,
-   "dm_p": 0.4211356858141746
+   "dm_t": -0.79912306535504,
+   "dm_p": 0.42421905648283476
   },
   "Blume, daily": {
-   "effectiveness": 0.5020577260454117,
-   "annual": 0.05519428565298856,
-   "worst_month": -0.08381652522431493,
+   "effectiveness": 0.5021080591037643,
+   "annual": 0.03860203830310671,
+   "worst_month": -0.08442700010118576,
    "cost": 0.005431651958715006,
    "trades": 30.21331444759207,
    "unhedged_days": 0.0,
-   "dm_t": -0.5018796495613119,
-   "dm_p": 0.6157521810998892
+   "dm_t": -0.5014285537193551,
+   "dm_p": 0.6160695484858199
   },
   "Blume, monthly": {
-   "effectiveness": 0.5014164679070128,
-   "annual": 0.05860930828978472,
-   "worst_month": -0.08022129696252134,
+   "effectiveness": 0.5014587697572588,
+   "annual": 0.041927712276268014,
+   "worst_month": -0.08084721738269862,
    "cost": 0.0053960363420070415,
    "trades": 27.523087818696887,
    "unhedged_days": 0.0,
@@ -71,116 +71,116 @@
    "dm_p": 1.0
   },
   "Kalman, daily \u03b4": {
-   "effectiveness": 0.5031639132190275,
-   "annual": 0.04034519004307491,
-   "worst_month": -0.09552184276545905,
+   "effectiveness": 0.5033661758440812,
+   "annual": 0.024094623545720895,
+   "worst_month": -0.09610708927359313,
    "cost": 0.007338992158507891,
    "trades": 103.05637393767707,
    "unhedged_days": 0.0,
-   "dm_t": -0.1649144638721981,
-   "dm_p": 0.8690113077561963
+   "dm_t": -0.17522159365466647,
+   "dm_p": 0.8609055175278355
   },
   "Kalman, with yesterday's NIFTY": {
-   "effectiveness": 0.5026258304092253,
-   "annual": 0.03976816766775504,
-   "worst_month": -0.08733887447563071,
+   "effectiveness": 0.5027033205571347,
+   "annual": 0.023205769752354444,
+   "worst_month": -0.08796621292793894,
    "cost": 0.006438270170713802,
    "trades": 73.05000000000001,
    "unhedged_days": 0.0,
-   "dm_t": -0.13285208248620464,
-   "dm_p": 0.8943103635155669
+   "dm_t": -0.1322090092058024,
+   "dm_p": 0.8948189753603899
   },
   "Kalman, weekly \u03b4": {
-   "effectiveness": 0.4948036905533413,
-   "annual": 0.05619011837353716,
-   "worst_month": -0.08898171181256864,
+   "effectiveness": 0.4948764195979982,
+   "annual": 0.03951370288056899,
+   "worst_month": -0.08954241314108202,
    "cost": 0.005428781974530229,
    "trades": 25.039801699716715,
    "unhedged_days": 0.0,
-   "dm_t": 1.6770403866355656,
-   "dm_p": 0.09353458463927122
+   "dm_t": 1.6698931326122808,
+   "dm_p": 0.0949405093059923
   },
   "Kalman, per stock": {
-   "effectiveness": 0.5082315834753189,
-   "annual": 0.05052036809537519,
-   "worst_month": -0.09013400769158675,
+   "effectiveness": 0.5082724645621508,
+   "annual": 0.03299550210980429,
+   "worst_month": -0.09069722684524484,
    "cost": 0.005930131693571569,
    "trades": 38.07705382436261,
    "unhedged_days": 0.0,
-   "dm_t": -0.9514424991464036,
-   "dm_p": 0.3413797949120734
+   "dm_t": -0.9499562411099349,
+   "dm_p": 0.34213448776376554
   }
  },
  "grids": {
   "band 0": {
    "Blume, monthly": {
-    "effectiveness": 0.5013703934862082,
+    "effectiveness": 0.5014134259304793,
     "cost": 0.0054089338601829694
    },
    "Blume, daily": {
-    "effectiveness": 0.5041259152201686,
+    "effectiveness": 0.5041824422704179,
     "cost": 0.005740653474289803
    },
    "Kalman, daily \u03b4": {
-    "effectiveness": 0.5038579204461628,
+    "effectiveness": 0.5040393518734116,
     "cost": 0.007970338768669927
    },
    "Kalman, per stock": {
-    "effectiveness": 0.5096844687630958,
+    "effectiveness": 0.5097526763161956,
     "cost": 0.006359733788733726
    }
   },
   "band 0.10": {
    "Blume, monthly": {
-    "effectiveness": 0.4981764478441578,
+    "effectiveness": 0.49823710856031966,
     "cost": 0.005382505929093291
    },
    "Blume, daily": {
-    "effectiveness": 0.4998388559070279,
+    "effectiveness": 0.4998932849372253,
     "cost": 0.005425240212839515
    },
    "Kalman, daily \u03b4": {
-    "effectiveness": 0.49888253138357064,
+    "effectiveness": 0.49905479648733264,
     "cost": 0.006964784446816209
    },
    "Kalman, per stock": {
-    "effectiveness": 0.5072097975648326,
+    "effectiveness": 0.5072291826542766,
     "cost": 0.005882391935436229
    }
   },
   "slippage 0.02%": {
    "Blume, monthly": {
-    "effectiveness": 0.5011556038933411,
+    "effectiveness": 0.5011928836012228,
     "cost": 0.008313332418917721
    },
    "Blume, daily": {
-    "effectiveness": 0.5017847030425526,
+    "effectiveness": 0.5018299164808604,
     "cost": 0.008364785428748682
    },
    "Kalman, daily \u03b4": {
-    "effectiveness": 0.50268677471596,
+    "effectiveness": 0.5028828610195986,
     "cost": 0.011223362932647167
    },
    "Kalman, per stock": {
-    "effectiveness": 0.507942384265728,
+    "effectiveness": 0.5079781577505826,
     "cost": 0.009127206555376813
    }
   },
   "slippage 0.05%": {
    "Blume, monthly": {
-    "effectiveness": 0.5002240077925504,
+    "effectiveness": 0.5002462210733394,
     "cost": 0.01706522064964976
    },
    "Blume, daily": {
-    "effectiveness": 0.5008161666902649,
+    "effectiveness": 0.5008460212684381,
     "cost": 0.01716418583884971
    },
    "Kalman, daily \u03b4": {
-    "effectiveness": 0.5010914264067705,
+    "effectiveness": 0.5012689837461628,
     "cost": 0.02287647525506499
    },
    "Kalman, per stock": {
-    "effectiveness": 0.5069033538624141,
+    "effectiveness": 0.5069238045413365,
     "cost": 0.01871843114079254
    }
   }
@@ -188,36 +188,36 @@
  "lots": {
   "\u20b91 crore": {
    "Blume, monthly": {
-    "effectiveness": 0.5000442086480943,
+    "effectiveness": 0.5000912922517189,
     "cost": 0.005395979593241487,
     "unhedged_days": 0.0
    },
    "Kalman, daily \u03b4": {
-    "effectiveness": 0.5019739675753867,
+    "effectiveness": 0.5021617854473706,
     "cost": 0.007368760432130222,
     "unhedged_days": 0.0
    }
   },
   "\u20b95 crore": {
    "Blume, monthly": {
-    "effectiveness": 0.5005358902066073,
+    "effectiveness": 0.5005839147829285,
     "cost": 0.005361972782446899,
     "unhedged_days": 0.0
    },
    "Kalman, daily \u03b4": {
-    "effectiveness": 0.5039591890917576,
+    "effectiveness": 0.5041644154434809,
     "cost": 0.007131707667135606,
     "unhedged_days": 0.0
    }
   },
   "\u20b925 crore": {
    "Blume, monthly": {
-    "effectiveness": 0.5014402290963496,
+    "effectiveness": 0.5014824612991438,
     "cost": 0.005334233071909967,
     "unhedged_days": 0.0
    },
    "Kalman, daily \u03b4": {
-    "effectiveness": 0.5033607201463615,
+    "effectiveness": 0.5035633106316729,
     "cost": 0.007104710485253544,
     "unhedged_days": 0.0
    }
