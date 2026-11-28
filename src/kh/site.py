@@ -33,6 +33,7 @@ def lab_section(d: dict) -> str:
     fill["$kpath"] = json.dumps(k["path"], separators=(",", ":"))
     fill["$delta"] = f"{k['delta']:.3g}"
     fill["$dweek"] = f"{k['delta_week']:.3g}"
+    fill["$methods"] = json.dumps(d["ratios"]["methods"], separators=(",", ":"))
     lab = LAB
     for k, v in fill.items():
         lab = lab.replace(k, v)

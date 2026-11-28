@@ -14,7 +14,7 @@ book being hedged and how each hedge ratio does.
 
 - [x] The book to hedge and the index data it is hedged with
 - [x] A Kalman filter from scratch, its noise settings fitted by maximum likelihood, tested on known answers
-- [ ] One hedge (NIFTY): Kalman against fixed, rolling, EWMA and Blume ratios
+- [x] One hedge (NIFTY): Kalman against fixed, rolling, EWMA and Blume ratios
 - [ ] Two hedges: NIFTY plus Bank NIFTY
 - [ ] Whole lots, rolls and costs
 - [ ] Once-only checks on later years
@@ -64,11 +64,34 @@ days too, is shown only as the look-ahead it is.
   bottom of the grid: no measurable drift. A daily Kalman hedge would trade on noise; finding 3 tests what that
   costs.
 
+### 3. Before costs every sensible ratio removes about half the swing; no Kalman version beats Blume
+
+<a href="docs/img/ratios.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/ratios.png"><img src="docs/img/ratios.gif" alt="Left: share of the book's daily variance removed by each hedge ratio, 2015-2019, between 48.3% and 51.0%. Right: the daily Kalman ratio swinging between 0.4 and 2.5 against the steadier monthly Blume and weekly Kalman ratios" width="720"></picture></a>
+
+The book is hedged by shorting NIFTY futures (the index return minus the cash rate) in proportion to each ratio,
+always the ratio known at the previous close, on 1,183 days in 2015-2019 where every method has a value (2014
+is warm-up). Ratios: fixed 1.0; rolling 252- and 60-day betas; an EWMA beta; the Blume beta (0.67 × the 252-day
+beta + 0.33) updated daily and monthly, the monthly one being the reference plan; and four Kalman versions:
+δ fitted on daily returns, with yesterday's NIFTY in the model, δ fitted on weekly returns, and one filter per
+stock averaged over the holdings (shared δ fitted across all stocks ever held). Each is compared with Blume
+monthly by a Diebold–Mariano test on squared hedged returns (Newey–West, 5 lags). No trading costs yet; the δ
+values were fitted on 2014-2019 itself.
+
+- **Every beta-based ratio removes about half the variance.** 49.7% to 51.0%, Blume monthly 50.2%; a fixed 1.0
+  removes 48.3% and leaves a beta of 0.22, because the book's beta is about 1.2. Nothing can remove much more:
+  NIFTY explains about half of the book's swing (finding 1).
+- **No Kalman version beats Blume monthly.** The best, one filter per stock, removes 51.0% (t −1.26, p 0.206);
+  the daily-δ Kalman 50.5% (t −0.27, p 0.788); the weekly-δ one 49.7%.
+- **Updating Blume daily instead of monthly is the one significant gain, and it is small.** 50.5% against
+  50.2% (t −2.50, p 0.012).
+- **The daily Kalman ratio is restless.** It moves 0.050 a day on average, against 0.002 for Blume monthly
+  and 0.001 for the weekly Kalman; finding 5 prices that turnover.
+
 ## Quick start
 
 ```bash
 uv sync
-KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman
+KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios
 uv run python scripts/build_site.py              # site/index.html from docs/data
 uv run pytest
 ```
@@ -82,6 +105,7 @@ not committed, and nothing after 26 Nov 2025 is read from it. Tests run on hand-
 - `src/kh/indices.py`: NIFTY 50 and Bank NIFTY closes, joined across the indices' name changes.
 - `src/kh/book.py`: the top-20 momentum book from each month's top 200.
 - `src/kh/kalman.py`: the Kalman filter with drifting betas, the likelihood fit of δ, the smoother.
+- `src/kh/ratios.py`: the hedge ratios and the Diebold–Mariano test.
 - `src/kh/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: methods are chosen on 2014-2019 (2013 only as lookback) and checked once on 2020-2022 and
   2023 – Nov 2025; annual figures by calendar time.

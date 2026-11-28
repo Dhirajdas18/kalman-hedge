@@ -51,3 +51,18 @@ beta barely moves (δ = $dweek).</p>
   draw();
 })();
 </script>
+<h3 id="ratios">Every hedge ratio, before costs</h3>
+<p class="note">How to read it: the book hedged with NIFTY futures by each ratio, 2015-2019, before any trading
+cost. “Variance removed” is the share of the book’s daily swing the hedge takes out; “daily change” is how much
+the ratio moves a day (what drives trading); the last column tests each against Blume updated monthly (the
+reference plan): negative t means a smaller hedged swing, and p below 0.05 means the gap is unlikely to be luck.</p>
+<div class="table-scroll"><table class="data" id="r-table">
+<thead><tr><th scope="col">Ratio</th><th scope="col">Variance removed</th><th scope="col">Beta left</th><th scope="col">Worst month</th><th scope="col">Average ratio</th><th scope="col">Daily change</th><th scope="col">t vs Blume monthly (p)</th></tr></thead>
+<tbody></tbody></table></div>
+<script>
+(() => {
+  const M = $methods;
+  document.querySelector("#r-table tbody").innerHTML = Object.entries(M).filter(([n]) => n !== "none").map(([n, r]) =>
+    `<tr${n === "Blume, monthly" ? ' class="pick"' : ""}><td>${n}</td><td>${(100 * r.effectiveness).toFixed(1)}%</td><td>${r.beta_left.toFixed(3)}</td><td>${(100 * r.worst_month).toFixed(1)}%</td><td>${r.mean_ratio.toFixed(2)}</td><td>${r.ratio_move.toFixed(3)}</td><td>${n === "Blume, monthly" ? "—" : `${r.dm_t.toFixed(2)} (${r.dm_p.toFixed(3)})`}</td></tr>`).join("");
+})();
+</script>

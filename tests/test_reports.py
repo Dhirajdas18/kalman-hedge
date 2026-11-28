@@ -8,7 +8,7 @@ import kh.reports as r
 
 def fake():
     rng = np.random.default_rng(0)
-    idx = pd.bdate_range("2013-01-01", "2014-12-31")
+    idx = pd.bdate_range("2013-01-01", "2015-12-31")
     mkt = rng.normal(0.0004, 0.01, len(idx))
     rows = []
     for j in range(25):
@@ -49,3 +49,24 @@ def test_report_kalman_runs(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "kalman.json").read_text())
     assert d["synthetic"] and d["lake"]["delta"] > 0 and out
     assert (tmp_path / "kalman.png").exists()
+
+
+def test_report_ratios_runs(tmp_path, monkeypatch):
+    p, i = fake()
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_inputs", lambda end: (p, i))
+    monkeypatch.setattr(r, "SCORE_START", "2015-03-01")
+    out = r.report_ratios(tmp_path)
+    d = json.loads((tmp_path / "ratios.json").read_text())
+    assert "Blume, monthly" in d["methods"] and out
+    assert (tmp_path / "ratios.png").exists()
+
+
+def test_all_methods_scored_on_the_same_days(tmp_path, monkeypatch):
+    p, i = fake()
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_inputs", lambda end: (p, i))
+    monkeypatch.setattr(r, "SCORE_START", "2014-01-01")  # before the 252-day ratios exist
+    r.report_ratios(tmp_path)
+    d = json.loads((tmp_path / "ratios.json").read_text())
+    assert all(np.isfinite(m["beta_left"]) for m in d["methods"].values())

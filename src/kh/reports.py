@@ -207,4 +207,130 @@ def report_kalman(out_dir: Path, seeds: int = 50, n_days: int = 1500) -> dict:
     return out
 
 
-REPORTS = {"book": report_book, "kalman": report_kalman}
+SCORE_START = "2015-01-01"  # 2014 is the warm-up for 252-day ratios
+RF = 0.065
+REFERENCE = "Blume, monthly"
+
+
+def _stock_returns(panel: pd.DataFrame, holdings: dict) -> pd.DataFrame:
+    held = sorted({s for v in holdings.values() for s in v})
+    px = panel[panel["symbol"].isin(held)].pivot(index="date", columns="symbol", values="adj_close")
+    return px.astype(float).pct_change(fill_method=None)
+
+
+def hedge_ratios(panel, b, book, ir, deltas: dict | None = None) -> tuple[dict, dict]:
+    """Every method's ratio series on the book's days, and the δ values used (fitted on these
+    days unless `deltas` is given — the later windows reuse the pick-zone values)."""
+    from kh import ratios as R
+    from kh.kalman import fit_delta, loglik
+
+    x = ir["nifty"]
+    grid = np.logspace(-3, 3, 37)
+    X = np.column_stack([np.ones(len(x)), x.to_numpy()])
+    if deltas is None:
+        d_day = fit_delta(book.to_numpy(), X, grid)[0]
+        d_lag = fit_delta(book.to_numpy(), np.column_stack([X, x.shift(1).fillna(0)]), grid)[0]
+        wk = (1 + pd.DataFrame({"b": book, "n": x})).resample("W-FRI").prod() - 1
+        Xw = np.column_stack([np.ones(len(wk)), wk["n"]])
+        d_wk = fit_delta(wk["b"].to_numpy(), Xw, grid)[0]
+        r_wk = loglik(wk["b"].to_numpy(), Xw, d_wk)[1]
+        r_day = loglik(book.to_numpy(), X, d_wk / 5)[1]
+        d_wd = R.weekly_to_daily(d_wk, r_wk, r_day)
+        stocks = _stock_returns(panel, b["holdings"]).reindex(x.index)
+        pooled = []
+        for d in np.logspace(-2, 2, 13):
+            tot = 0.0
+            for c in stocks.columns:
+                s = stocks[c].to_numpy()
+                if np.isfinite(s).sum() > 120:
+                    tot += loglik(s, X, d)[0]
+            pooled.append((tot, d))
+        d_hold = max(pooled)[1]
+        deltas = {"day": d_day, "lag": d_lag, "week": d_wd, "hold": d_hold}
+    stocks = _stock_returns(panel, b["holdings"]).reindex(x.index)
+    h = {"none": R.fixed(x, 0.0), "fixed 1.0": R.fixed(x, 1.0),
+         "rolling 252 days": R.rolling(book, x, 252), "rolling 60 days": R.rolling(book, x, 60),
+         "EWMA (63-day half-life)": R.ewma(book, x, 63), "Blume, daily": R.blume(book, x),
+         REFERENCE: R.blume(book, x, monthly=True),
+         "Kalman, daily δ": R.kalman(book, x, deltas["day"]),
+         "Kalman, with yesterday's NIFTY": R.kalman(book, x, deltas["lag"], lag=True),
+         "Kalman, weekly δ": R.kalman(book, x, deltas["week"]),
+         "Kalman, per stock": R.holdings_kalman(stocks, x, b["holdings"], deltas["hold"])}
+    return h, deltas
+
+
+def hedged_returns(book: pd.Series, nifty: pd.Series, h: pd.Series) -> pd.Series:
+    """book − h·(NIFTY − cash): the futures leg earns the index minus the cash rate."""
+    dt = book.index.to_series().diff().dt.days.fillna(1) / 365.25
+    return book - h * (nifty - RF * dt)
+
+
+def ratios_chart(res: dict, paths: dict, out_dir: Path) -> None:
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 5.2), gridspec_kw={"width_ratios": [1.1, 1]})
+    names = [n for n in res if n != "none"]
+    eff = [100 * res[n]["effectiveness"] for n in names]
+    def colour(n):
+        if n == REFERENCE:
+            return plots.SERIES[1]
+        return plots.SERIES[0] if n.startswith("Kalman") else plots.MUTED
+
+    # dots, not bars: the axis doesn't start at zero, and bar lengths would exaggerate the gaps
+    a.scatter(eff, range(len(names)), s=60, color=[colour(n) for n in names], zorder=3)
+    a.set_yticks(range(len(names)), names, fontsize=9)
+    a.invert_yaxis()
+    a.set_xlim(min(eff) - 1, max(eff) + 1)
+    a.set_xlabel("Share of the book's daily variance removed (%)")
+    a.set_title("Hedge effectiveness, 2015-2019", loc="left")
+    for j, n in enumerate(("Kalman, daily δ", REFERENCE, "Kalman, weekly δ")):
+        p = paths[n].loc[SCORE_START:]
+        b.plot(p.index, p.to_numpy(), lw=1.6 if j else 1.0, color=plots.SERIES[j], label=n)
+    b.set_ylabel("Hedge ratio (₹ of NIFTY short per ₹ of book)")
+    b.set_title("Three of the ratios", loc="left")
+    b.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3)
+    b.grid(axis="x", visible=False)
+    fig.subplots_adjust(wspace=0.55)
+    plots.save(fig, out_dir, "ratios")
+
+
+def report_ratios(out_dir: Path) -> dict:
+    """Every hedge ratio on 2015-2019 before costs: share of variance removed, beta left, worst
+    month, how much the ratio moves a day, and a paired test against Blume monthly."""
+    from kh import ratios as R
+
+    panel, idx = _inputs(PICK_END)
+    from kh.book import momentum_book
+
+    b = momentum_book(panel, SIGNAL_START, PICK_END)
+    ir = idx.pct_change(fill_method=None)
+    days = b["ret"].index.intersection(ir.dropna().index)
+    book, ir = b["ret"].loc[days], ir.loc[days]
+    h, deltas = hedge_ratios(panel, b, book, ir)
+    ready = pd.concat(h, axis=1).notna().all(axis=1).to_numpy()
+    score = (book.index >= pd.Timestamp(SCORE_START)) & ready  # every method on the same days
+    base_var = float(book[score].var())
+    hedged = {n: hedged_returns(book, ir["nifty"], v)[score] for n, v in h.items()}
+    res, out = {}, {"δ used (daily, with lag, weekly converted to daily, per stock)": ", ".join(
+        f"{v:.3g}" for v in deltas.values())}
+    for n, e in hedged.items():
+        hv = h[n][score]
+        nif = ir["nifty"][score]
+        dm = R.dm_test(e, hedged[REFERENCE]) if n != REFERENCE else (0.0, 1.0)
+        res[n] = {"effectiveness": 1 - float(e.var()) / base_var,
+                  "beta_left": float(np.cov(e, nif, ddof=1)[0, 1] / nif.var()),
+                  "worst_month": float((1 + e).groupby(e.index.to_period("M")).prod().min() - 1),
+                  "mean_ratio": float(hv.mean()), "ratio_move": float(hv.diff().abs().mean()),
+                  "dm_t": dm[0], "dm_p": dm[1]}
+        rr = res[n]
+        out[f"{n}: variance removed; beta left; worst month; average ratio, daily change; DM t vs "
+            f"{REFERENCE} (p)"] = (
+            f"{100 * rr['effectiveness']:.1f}%; {rr['beta_left']:+.3f}; "
+            f"{100 * rr['worst_month']:.1f}%; {rr['mean_ratio']:.2f}, {rr['ratio_move']:.3f}; "
+            f"{rr['dm_t']:+.2f} ({rr['dm_p']:.3f})")
+    ratios_chart(res, h, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "ratios.json").write_text(json.dumps({"methods": res, "deltas": deltas,
+                                                  "days": int(score.sum())}, indent=1))
+    return out
+
+
+REPORTS = {"book": report_book, "kalman": report_kalman, "ratios": report_ratios}
