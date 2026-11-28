@@ -23,7 +23,7 @@
   };
   function draw() {
     const [rt, ry] = dots(D.ratios);
-    Plotly.react("c-ratios", rt, base({ title: "Variance removed before costs", ticksuffix: "%" }, ry), cfg);
+    Plotly.react("c-ratios", rt, base({ title: "Variance removed", ticksuffix: "%" }, ry), cfg);
 
     const x = Object.keys(D.bank);
     Plotly.react("c-bank", [
@@ -50,7 +50,7 @@
       y: names, x: names.map((n) => pct(D.checks[p][n].effectiveness)), customdata: names.map((n) => tp(n, D.checks[p][n])),
       marker: { size: 11, color: css(cols[i]), symbol: i ? "diamond" : "circle" },
       hovertemplate: `%{y}<br>${p}: %{x:.1f}% removed<br>%{customdata}<extra></extra>` })),
-      base({ title: "Variance removed after costs (%)", ticksuffix: "%" }, { automargin: true }), cfg);
+      base({ title: "Variance removed", ticksuffix: "%" }, { automargin: true }), cfg);
   }
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
   draw();
