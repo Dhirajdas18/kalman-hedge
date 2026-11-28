@@ -29,6 +29,10 @@ def lab_section(d: dict) -> str:
         fill[f"${k}_annual"] = f"{100 * p['annual']:+.1f}%"
         fill[f"${k}_vol"] = f"{100 * p['vol']:.1f}%"
         fill[f"${k}_worst"] = f"{100 * p['worst_month']:.1f}%"
+    k = d["kalman"]["lake"]
+    fill["$kpath"] = json.dumps(k["path"], separators=(",", ":"))
+    fill["$delta"] = f"{k['delta']:.3g}"
+    fill["$dweek"] = f"{k['delta_week']:.3g}"
     lab = LAB
     for k, v in fill.items():
         lab = lab.replace(k, v)

@@ -7,7 +7,8 @@ from kh.site import build_html
 
 
 def main() -> None:
-    d = {"book": json.loads(Path("docs/data/book.json").read_text())}
+    d = {"book": json.loads(Path("docs/data/book.json").read_text()),
+         "kalman": json.loads(Path("docs/data/kalman.json").read_text())}
     out = Path("site/index.html")
     out.parent.mkdir(exist_ok=True)
     out.write_text(build_html(d), encoding="utf-8")

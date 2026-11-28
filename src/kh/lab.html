@@ -26,3 +26,28 @@ hedge or cost. The book moves with NIFTY (beta $beta, correlation $corr), more s
   draw();
 })();
 </script>
+<h3 id="kalman">What the Kalman filter sees in the book</h3>
+<p class="note">How to read it: the book’s beta to NIFTY as each method would have known it the day before,
+2015-2019. The Kalman filter’s speed setting is fitted by maximum likelihood on daily returns (δ = $delta);
+the smoother uses the future and is shown only to make that point. On weekly returns the same fit says the
+beta barely moves (δ = $dweek).</p>
+<div id="k-chart" class="sim-chart" role="img" aria-label="The book's beta to NIFTY by three methods"></div>
+<script>
+(() => {
+  const K = $kpath, css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const names = ["Kalman (yesterday's)", "rolling 252 days", "smoother (uses the future)"];
+  const cols = ["--accent", "--green", "--accent-2"];
+  function draw() {
+    const x = Object.keys(K);
+    Plotly.react("k-chart", names.map((n, j) => ({ x, y: x.map((d) => K[d][j]), mode: "lines", name: n,
+      line: { color: css(cols[j]), width: j === 2 ? 1.2 : 2, dash: j === 2 ? "dash" : "solid" },
+      hovertemplate: `${n}<br>%{x}: %{y:.2f}<extra></extra>` })), {
+      margin: { l: 48, r: 16, t: 8, b: 32 }, paper_bgcolor: css("--surface"), plot_bgcolor: css("--surface"),
+      font: { color: css("--text-2"), size: 12 }, legend: { orientation: "h", y: -0.15 },
+      xaxis: { gridcolor: css("--grid") }, yaxis: { title: "Beta to NIFTY", gridcolor: css("--grid") },
+    }, { displaylogo: false, responsive: true });
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  draw();
+})();
+</script>

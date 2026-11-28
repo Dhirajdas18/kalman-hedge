@@ -6,8 +6,10 @@ from kh.site import build_html
 
 
 def test_site_builds():
-    d = {"book": json.loads(Path("docs/data/book.json").read_text())}
+    d = {"book": json.loads(Path("docs/data/book.json").read_text()),
+         "kalman": json.loads(Path("docs/data/kalman.json").read_text())}
     html = build_html(d)
     assert "Hedge lab" in html and "The book to hedge" in html
     assert not re.search(r"\$[a-z_]+\b", html.split("<script")[0])
+    assert "What the Kalman filter sees" in html and "$kpath" not in html and "$dweek" not in html
     assert "$cum" not in html and ("quant" + "-lab") not in html.lower()

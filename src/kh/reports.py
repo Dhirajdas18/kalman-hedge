@@ -123,7 +123,7 @@ def kalman_chart(synth: dict, lake: dict, out_dir: Path) -> None:
                color=plots.SERIES[[0, 2, 1][j]], ls="-" if j < 2 else "--", label=name)
     b.set_ylabel("Book's beta to NIFTY")
     b.set_title("The book, 2014-2019", loc="left")
-    b.legend(frameon=False, fontsize=9)
+    b.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3)
     b.grid(axis="x", visible=False)
     fig.subplots_adjust(wspace=0.45)
     plots.save(fig, out_dir, "kalman")
@@ -169,7 +169,14 @@ def report_kalman(out_dir: Path, seeds: int = 50, n_days: int = 1500) -> dict:
     _, book, ir = _book_and_nifty(PICK_END)
     X = np.column_stack([np.ones(len(book)), ir["nifty"].to_numpy()])
     y = book.to_numpy()
-    d, ll = fit_delta(y, X, grid)
+    wide = np.logspace(-3, 3, 37)  # the daily fit runs to the edge of the narrower grid
+    d, ll = fit_delta(y, X, wide)
+    grid = wide
+    nl = ir["nifty"].shift(1).fillna(0).to_numpy()
+    d_lag = fit_delta(y, np.column_stack([X, nl]), wide)[0]
+    wk = (1 + pd.DataFrame({"b": book, "n": ir["nifty"]})).resample("W-FRI").prod() - 1
+    d_week = fit_delta(wk["b"].to_numpy(), np.column_stack([np.ones(len(wk)), wk["n"]]), wide)[0]
+    r63 = rolling_beta(book, ir["nifty"], 63)
     from kh.kalman import loglik
 
     f = kfilter(y, X, d)
@@ -179,12 +186,19 @@ def report_kalman(out_dir: Path, seeds: int = 50, n_days: int = 1500) -> dict:
     half = float(ll.max() - 2)  # likelihood within 2 log points of the best
     near = grid[ll >= half]
     lake = {"delta": d, "R": r_hat, "drift_sd": float(np.sqrt(d * r_hat)),
+            "edge": bool(d >= wide[-1]), "delta_lag": d_lag, "delta_week": d_week,
+            "weeks": len(wk), "lag_corr": float(book.corr(ir["nifty"].shift(1))),
+            "r63": [float(r63.min()), float(r63.max())],
             "near": [float(near.min()), float(near.max())],
             "range": [float(np.nanmin(kb[60:])), float(np.nanmax(kb[60:]))],
             "path": {str(t.date()): [float(a), float(c), float(e)] for t, a, c, e in
                      list(zip(book.index, kb, rb, sb, strict=True))[252::5]}}
     out["book vs NIFTY 2014-2019: fitted δ; δ within 2 log-likelihood points; beta drift a day"] = (
         f"{d:.3g}; {lake['near'][0]:.3g}-{lake['near'][1]:.3g}; {lake['drift_sd']:.4f}")
+    out["book vs NIFTY: δ with yesterday's NIFTY added; δ on weekly returns (weeks)"] = (
+        f"{d_lag:.3g}; {d_week:.3g} ({len(wk)})")
+    out["book vs yesterday's NIFTY: correlation; rolling 63-day beta min to max"] = (
+        f"{lake['lag_corr']:.3f}; {lake['r63'][0]:.2f} to {lake['r63'][1]:.2f}")
     out["book's Kalman beta (yesterday's), after 60 days: min to max"] = (
         f"{lake['range'][0]:.2f} to {lake['range'][1]:.2f}")
     kalman_chart(synth, lake, out_dir)
