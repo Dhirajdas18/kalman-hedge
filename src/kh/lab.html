@@ -1,0 +1,28 @@
+<h3 id="book">The book to hedge</h3>
+<p class="note">How to read it: growth of ₹1 in the momentum book and in NIFTY 50, 2014-2019, before any
+hedge or cost. The book moves with NIFTY (beta $beta, correlation $corr), more steeply.</p>
+<div id="b-chart" class="sim-chart short" role="img" aria-label="Growth of one rupee in the momentum book and NIFTY 50"></div>
+<div class="table-scroll"><table class="data fit">
+<thead><tr><th scope="col"></th><th scope="col">A year</th><th scope="col">Volatility</th><th scope="col">Worst month</th></tr></thead>
+<tbody>
+<tr><td>Momentum book</td><td>$book_annual</td><td>$book_vol</td><td>$book_worst</td></tr>
+<tr><td>NIFTY 50</td><td>$nifty_annual</td><td>$nifty_vol</td><td>$nifty_worst</td></tr>
+</tbody></table></div>
+<script>
+(() => {
+  const C = $cum, css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  function draw() {
+    const x = Object.keys(C);
+    Plotly.react("b-chart", [
+      { x, y: x.map((d) => C[d][0]), mode: "lines", name: "momentum book", line: { color: css("--accent"), width: 2 } },
+      { x, y: x.map((d) => C[d][1]), mode: "lines", name: "NIFTY 50", line: { color: css("--accent-2"), width: 2 } },
+    ], {
+      margin: { l: 48, r: 16, t: 8, b: 32 }, paper_bgcolor: css("--surface"), plot_bgcolor: css("--surface"),
+      font: { color: css("--text-2"), size: 12 }, legend: { orientation: "h", y: 1.12 },
+      xaxis: { gridcolor: css("--grid") }, yaxis: { title: "Growth of ₹1", gridcolor: css("--grid") },
+    }, { displaylogo: false, responsive: true });
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  draw();
+})();
+</script>
