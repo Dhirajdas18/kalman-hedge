@@ -20,4 +20,7 @@ def test_site_builds():
     assert "second hedge" in html and "$two" not in html and "$bankneg" not in html
     assert "After costs" in html and "$costs" not in html
     assert "The later years, read once" in html and "$checks" not in html
+    for cid in ("c-ratios", "c-bank", "c-costs", "c-checks"):
+        assert f'id="{cid}" class="sim-chart' in html
+    assert 'id="kh-charts" type="application/json"' in html
     assert "$cum" not in html and ("quant" + "-lab") not in html.lower()

@@ -17,6 +17,7 @@ ICON = (
 )
 HERE = Path(__file__).parent
 LAB = (HERE / "lab.html").read_text(encoding="utf-8")
+CHARTS = (HERE / "charts.js").read_text(encoding="utf-8")
 PAGE = Template((HERE / "page.html").read_text(encoding="utf-8"))
 REPO = "https://github.com/Dhirajdas18/kalman-hedge"
 
@@ -43,7 +44,15 @@ def lab_section(d: dict) -> str:
     lab = LAB
     for k, v in fill.items():
         lab = lab.replace(k, v)
-    return lab
+    return lab + charts_js(d)
+
+
+def charts_js(d: dict) -> str:
+    """The results charts (charts.js), drawn in the browser from the saved numbers."""
+    data = {"ratios": d["ratios"]["methods"], "bank": d["two"]["bank"], "costs": d["costs"]["main"],
+            "checks": d["checks"].get("checks", {})}
+    return ('<script id="kh-charts" type="application/json">' + json.dumps(data) + "</script>\n"
+            "<script>\n" + CHARTS + "</script>")
 
 
 def method_section(_: dict) -> str:

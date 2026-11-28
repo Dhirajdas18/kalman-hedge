@@ -59,6 +59,7 @@ reference plan): negative t means a smaller hedged swing, and p below 0.05 means
 <div class="table-scroll"><table class="data" id="r-table">
 <thead><tr><th scope="col">Ratio</th><th scope="col">Variance removed</th><th scope="col">Beta left</th><th scope="col">Worst month</th><th scope="col">Average ratio</th><th scope="col">Daily change</th><th scope="col">t vs Blume monthly (p)</th></tr></thead>
 <tbody></tbody></table></div>
+<div id="c-ratios" class="sim-chart tall" role="img" aria-label="Share of the book's daily variance removed by each hedge ratio before costs"></div>
 <script>
 (() => {
   const M = $methods;
@@ -73,6 +74,7 @@ was below zero on $bankneg of days, so the “hedge” would usually have meant 
 <div class="table-scroll"><table class="data fit" id="t-table">
 <thead><tr><th scope="col">Ratio</th><th scope="col">Variance removed</th><th scope="col">t vs Blume monthly (p)</th></tr></thead>
 <tbody></tbody></table></div>
+<div id="c-bank" class="sim-chart short" role="img" aria-label="The rolling Bank NIFTY hedge ratio over time, mostly below zero"></div>
 <script>
 (() => {
   const T = $two;
@@ -88,6 +90,7 @@ roll.</p>
 <div class="table-scroll"><table class="data" id="c-table">
 <thead><tr><th scope="col">Ratio</th><th scope="col">Variance removed after costs</th><th scope="col">Cost a year</th><th scope="col">Orders a year</th><th scope="col">t vs Blume monthly (p)</th></tr></thead>
 <tbody></tbody></table></div>
+<div id="c-costs" class="sim-chart" role="img" aria-label="Variance removed after costs against cost a year for each hedge ratio"></div>
 <script>
 (() => {
   const M = $costs;
@@ -100,6 +103,7 @@ roll.</p>
 trading rule fixed from 2014-2019 and written down before these years were read. “t vs Blume” below zero means
 a smaller hedged swing than Blume monthly; p below 0.05 means the gap is unlikely to be luck.</p>
 <div class="table-scroll"><table class="data" id="w-table"><thead></thead><tbody></tbody></table></div>
+<div id="c-checks" class="sim-chart tall" role="img" aria-label="Variance removed after costs by each ratio in 2020-2022 and 2023 to November 2025"></div>
 <script>
 (() => {
   const C = $checks, P = Object.keys(C);
