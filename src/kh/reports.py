@@ -523,5 +523,84 @@ def report_costs(out_dir: Path) -> dict:
     return out
 
 
+CHECK = Path(__file__).resolve().parents[2] / "runs" / "check.json"
+WINDOWS = {"2020-2022": ("2020-01-01", "2022-12-31"),
+           "2023 - Nov 2025": ("2023-01-01", "2025-11-26")}
+WINNER = "Kalman, per stock"  # best Kalman after costs on 2015-2019 (pre-registered)
+
+
+def _pick_deltas() -> dict:
+    return json.loads((DATA / "costs.json").read_text())["deltas"]
+
+
+def _window(a: str, b: str, deltas: dict) -> dict:
+    """Every ratio on [a, b] after costs, δ fixed from 2014-2019; the book and ratios start two
+    years earlier for history, scored only inside the window."""
+    from kh import ratios as R
+    from kh.book import momentum_book
+
+    panel, idx = _inputs(b)
+    start = str((pd.Timestamp(a) - pd.DateOffset(years=2)).date())
+    bk = momentum_book(panel, start, b)
+    ir = idx.pct_change(fill_method=None)
+    days = bk["ret"].index.intersection(ir.dropna().index)
+    book, ir = bk["ret"].loc[days], ir.loc[days]
+    h, _ = hedge_ratios(panel, bk, book, ir, deltas=deltas)
+    ready = pd.concat(h, axis=1).notna().all(axis=1).to_numpy()
+    score = (book.index >= pd.Timestamp(a)) & ready
+    res = _after_costs(h, book, ir, score, _roll_days(b))
+    ref = res[REFERENCE]["net"]
+    out = {"days": int(score.sum())}
+    for n, m in res.items():
+        t, p = R.dm_test(m["net"], ref) if n != REFERENCE else (0.0, 1.0)
+        out[n] = {"effectiveness": m["effectiveness"], "cost": m["cost"], "trades": m["trades"],
+                  "dm_t": t, "dm_p": p}
+    return out
+
+
+def run_checks() -> dict:
+    """Once only: every ratio after costs in both later windows, into runs/check.json."""
+    if CHECK.exists():
+        raise FileExistsError(f"{CHECK} exists: the later windows are read once")
+    deltas = _pick_deltas()
+    res = {label: _window(a, b, deltas) for label, (a, b) in WINDOWS.items()}
+    CHECK.parent.mkdir(exist_ok=True)
+    CHECK.write_text(json.dumps(res, indent=1))
+    return {k: f"{v.get('days', '?')} days" for k, v in res.items()}
+
+
+def report_checks(out_dir: Path) -> dict:
+    """The pre-registered test: the Kalman winner against Blume monthly, 2015-2019 and later."""
+    main = json.loads((DATA / "costs.json").read_text())["main"]
+    w, ref = main[WINNER], main[REFERENCE]
+    passed_pick = w["dm_t"] < 0 and w["dm_p"] < 0.05
+    out = {f"2015-2019: {WINNER} vs {REFERENCE} after costs, variance removed; t (p); significant":
+           f"{100 * w['effectiveness']:.1f}% vs {100 * ref['effectiveness']:.1f}%; "
+           f"{w['dm_t']:+.2f} ({w['dm_p']:.3f}); {'yes' if passed_pick else 'no'}"}
+    res = {"pick": {"winner": w, "reference": ref, "passed": passed_pick}}
+    held = []
+    if CHECK.exists():
+        chk = json.loads(CHECK.read_text())
+        for label, c in chk.items():
+            cw, cr = c[WINNER], c[REFERENCE]
+            lower = cw["effectiveness"] > cr["effectiveness"]
+            held.append(lower)
+            out[f"{label} ({c['days']} days): {WINNER} vs {REFERENCE}, variance removed; t (p)"] = (
+                f"{100 * cw['effectiveness']:.1f}% vs {100 * cr['effectiveness']:.1f}%; "
+                f"{cw['dm_t']:+.2f} ({cw['dm_p']:.3f})")
+            best = max((n for n in c if n not in ("days", "none")),
+                       key=lambda n: c[n]["effectiveness"])
+            out[f"{label}: best ratio after costs; Blume monthly cost a year"] = (
+                f"{best} {100 * c[best]['effectiveness']:.1f}%; {100 * cr['cost']:.2f}%")
+        res["checks"] = chk
+    verdict = passed_pick and len(held) == 2 and all(held)
+    out["pre-registered rule: Kalman beats Blume"] = "pass" if verdict else "fail"
+    res["verdict"] = verdict
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "checks.json").write_text(json.dumps(res, indent=1))
+    return out
+
+
 REPORTS = {"book": report_book, "kalman": report_kalman, "ratios": report_ratios,
-           "two": report_two, "costs": report_costs}
+           "two": report_two, "costs": report_costs, "check": lambda _: run_checks(),
+           "checks": report_checks}

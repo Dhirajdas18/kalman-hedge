@@ -94,3 +94,19 @@ def test_report_costs_runs(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "costs.json").read_text())
     assert d["main"]["Blume, monthly"]["cost"] > 0 and out
     assert (tmp_path / "costs.png").exists()
+
+
+def test_run_checks_refuses_and_reads_to_each_window_end(tmp_path, monkeypatch):
+    import pytest
+
+    f = tmp_path / "check.json"
+    f.write_text("{}")
+    monkeypatch.setattr(r, "CHECK", f)
+    with pytest.raises(FileExistsError):
+        r.run_checks()
+    seen = []
+    monkeypatch.setattr(r, "CHECK", tmp_path / "new.json")
+    monkeypatch.setattr(r, "_window", lambda a, b, deltas: seen.append(b) or {"x": 1})
+    monkeypatch.setattr(r, "_pick_deltas", lambda: {"day": 1.0})
+    r.run_checks()
+    assert seen == ["2022-12-31", "2025-11-26"]

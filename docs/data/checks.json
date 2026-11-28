@@ -1,0 +1,22 @@
+{
+ "pick": {
+  "winner": {
+   "effectiveness": 0.5082315834753189,
+   "cost": 0.005930131693571569,
+   "trades": 38.07705382436261,
+   "unhedged_days": 0.0,
+   "dm_t": -0.9514424991464036,
+   "dm_p": 0.3413797949120734
+  },
+  "reference": {
+   "effectiveness": 0.5014164679070128,
+   "cost": 0.0053960363420070415,
+   "trades": 27.523087818696887,
+   "unhedged_days": 0.0,
+   "dm_t": 0.0,
+   "dm_p": 1.0
+  },
+  "passed": false
+ },
+ "verdict": false
+}
