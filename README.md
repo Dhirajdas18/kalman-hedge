@@ -33,8 +33,8 @@ hedge or cost, on 1,440 trading days from February 2014 to December 2019.
 
 - **The book earned more, with much bigger swings.** +16.2% a year at 23.2% volatility, against NIFTY's
   +12.4% at 13.4%; its worst month lost 16.9% (NIFTY's 7.6%).
-- **Most of its daily move is the market's.** Beta to NIFTY 1.20, correlation 0.691: a NIFTY futures hedge
-  can take out a large part of the swing, but not all of it.
+- **About half of its daily swing is the market's.** Beta to NIFTY 1.20, correlation 0.691 (0.691² = 0.48 of
+  the daily variance): a NIFTY hedge can remove at most about half of the swing.
 - **The holdings turn over.** On average 6.1 of the 20 names change each month, so a beta measured on the
   book's own past mixes stocks it no longer holds.
 - **Bank NIFTY is a close cousin.** Its daily correlation with NIFTY is 0.870, so a second hedge has little
