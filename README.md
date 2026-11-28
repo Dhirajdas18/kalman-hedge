@@ -18,7 +18,7 @@ book being hedged and how each hedge ratio does.
 - [x] Two hedges: NIFTY plus Bank NIFTY
 - [x] Whole lots, rolls and costs
 - [x] Once-only checks on later years
-- [ ] What to use
+- [x] What to use: Blume monthly on NIFTY futures
 
 ## Findings
 
@@ -142,11 +142,33 @@ read once (2020-2022: 746 days; 2023 – Nov 2025: 715), the ratios given two ye
 - **Blume monthly cost 0.45% a year in 2020-2022 and 0.66% in 2023-2025.** 2023-2025 had been viewed in
   earlier work for other questions.
 
+### 7. What to use: hedge with NIFTY futures at the Blume beta, updated monthly
+
+<a href="docs/img/verdict.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/verdict.png"><img src="docs/img/verdict.gif" alt="2015-2019 after costs: return a year 6.3% unhedged, 5.9% with Blume monthly, 4.0% with the daily Kalman; worst month −16.9% unhedged, −8.0% with Blume monthly" width="720"></picture></a>
+
+`kh report verdict` puts the saved results of findings 1-6 side by side (nothing recomputed). Returns are the
+book's return on its own capital after the hedge and its costs, 2015-2019.
+
+- **The hedge halves the worst month for little return.** Unhedged: +6.3% a year, worst month −16.9%. Blume
+  monthly: +5.9% a year, worst month −8.0%, at 0.54% a year in costs.
+- **Kalman costs return without adding protection.** The per-stock filter: +5.1% a year, worst month −9.0%; the
+  daily one +4.0% and −9.6%.
+- **No Kalman version passed the pre-registered test**, though the per-stock one removed a little more of the
+  swing in every period (significantly only in 2020-2022).
+
+| Situation | Do | Don't |
+|---|---|---|
+| Hedging a long momentum book | Short NIFTY futures at the Blume beta (0.67 × 252-day beta + 0.33), set monthly | Hedge at a fixed 1.0 when the book's beta is 1.2 (finding 3) |
+| Wanting a "smarter" ratio | Keep Blume; a per-stock Kalman edge is small and not reliably significant (findings 3, 6) | Fit a Kalman beta on daily returns: it chases a one-day lag and noise (finding 2) |
+| Adding a second index | Don't: Bank NIFTY adds nothing (finding 4) | Trust a negative "hedge" ratio |
+| Budgeting the hedge | About 0.5-0.7% of the book a year at 0.01% slippage, mostly rolls (findings 5, 6) | Re-hedge on every small move (more orders, no gain) |
+| Setting expectations | A NIFTY hedge removes roughly 40-60% of this book's swing, depending on the years (finding 6) | Expect a market-neutral book |
+
 ## Quick start
 
 ```bash
 uv sync
-KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios, two, costs, checks
+KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios, two, costs, checks, verdict
 uv run python scripts/build_site.py              # site/index.html from docs/data
 uv run pytest
 ```

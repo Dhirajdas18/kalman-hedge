@@ -124,3 +124,14 @@ def test_report_checks_needs_both_conditions(tmp_path, monkeypatch):
     monkeypatch.setattr(r, "CHECK", chk)
     out = r.report_checks(tmp_path)
     assert out["pre-registered rule: Kalman beats Blume"] == "fail"  # lower in the windows: no
+
+
+def test_report_verdict_reads_saved_results(tmp_path, monkeypatch):
+    import shutil
+
+    for f in ("book", "kalman", "ratios", "two", "costs", "checks"):
+        shutil.copy(f"docs/data/{f}.json", tmp_path / f"{f}.json")
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    out = r.report_verdict(tmp_path)
+    assert any("worst month" in k for k in out)
+    assert (tmp_path / "verdict.png").exists()

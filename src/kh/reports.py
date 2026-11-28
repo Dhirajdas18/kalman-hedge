@@ -455,7 +455,11 @@ def _after_costs(h, book, ir, score, rolls, **kw) -> dict:
                       kw.get("band", BAND), kw.get("slippage", 0.0001), rolls,
                       kw.get("lot_units"), kw.get("level"))
         x = x[score]
+        yrs = (x.index[-1] - x.index[0]).days / 365.25
         out[n] = {"net": x["net"], "effectiveness": 1 - float(x["net"].var()) / base,
+                  "annual": float((1 + x["net"]).prod() ** (1 / yrs) - 1),
+                  "worst_month": float((1 + x["net"]).groupby(x.index.to_period("M")).prod().min()
+                                       - 1),
                   "cost": float(x["costs"].sum() / kw.get("capital", CAPITAL) / years),
                   "trades": float(x["trades"].sum() / years),
                   "unhedged_days": float((x["held"] == 0).mean())}
@@ -623,6 +627,59 @@ def report_checks(out_dir: Path) -> dict:
     return out
 
 
+VERDICT = ("none", "fixed 1.0", REFERENCE, WINNER, "Kalman, daily δ")
+
+
+def verdict_chart(main: dict, out_dir: Path) -> None:
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.2))
+    names = [n for n in VERDICT if n in main]
+    labels = ["no hedge" if n == "none" else n for n in names]
+    y = np.arange(len(names))
+    for ax, key, title in ((a, "annual", "Return a year after costs"),
+                           (b, "worst_month", "Worst month after costs")):
+        ax.barh(y, [100 * main[n][key] for n in names], color=[plots.MUTED if n == "none" else
+                                                               plots.SERIES[0] for n in names])
+        ax.axvline(0, color=plots.TEXT, lw=1)
+        ax.set_yticks(y, labels if ax is a else [])
+        ax.invert_yaxis()
+        ax.set_xlabel("% of the book")
+        ax.set_title(title, loc="left")
+        ax.grid(axis="y", visible=False)
+    fig.suptitle("Hedging the book with NIFTY, 2015-2019: nearly the same return, half the "
+                 "worst month",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.subplots_adjust(wspace=0.08, left=0.2, top=0.82)
+    plots.save(fig, out_dir, "verdict")
+
+
+def report_verdict(out_dir: Path) -> dict:
+    """What to use: the saved results side by side (nothing recomputed)."""
+    book = json.loads((DATA / "book.json").read_text())
+    kal = json.loads((DATA / "kalman.json").read_text())["lake"]
+    main = json.loads((DATA / "costs.json").read_text())["main"]
+    two = json.loads((DATA / "two.json").read_text())
+    chk = json.loads((DATA / "checks.json").read_text())
+    out = {"book vs NIFTY 2014-2019: beta; correlation": (
+        f"{book['book']['beta']:.2f}; {book['book']['corr']:.3f}")}
+    for n in VERDICT:
+        m = main[n]
+        out[f"2015-2019 after costs, {n}: a year; worst month; variance removed; cost a year"] = (
+            f"{100 * m['annual']:+.1f}%; {100 * m['worst_month']:.1f}%; "
+            f"{100 * m['effectiveness']:.1f}%; {100 * m['cost']:.2f}%")
+    out["daily Kalman δ: daily / with yesterday's NIFTY / weekly"] = (
+        f"{kal['delta']:.3g} / {kal['delta_lag']:.3g} / {kal['delta_week']:.3g}")
+    out["two hedges: best variance removed; Bank NIFTY ratio below 0"] = (
+        f"{100 * max(v['effectiveness'] for v in two['methods'].values()):.1f}%; "
+        f"{100 * two['bank_negative']:.0f}% of days")
+    for label, c in chk.get("checks", {}).items():
+        out[f"{label}: variance removed, Blume monthly / Kalman per stock (p)"] = (
+            f"{100 * c[REFERENCE]['effectiveness']:.1f}% / {100 * c[WINNER]['effectiveness']:.1f}% "
+            f"({c[WINNER]['dm_p']:.3f})")
+    out["pre-registered rule: Kalman beats Blume"] = "pass" if chk["verdict"] else "fail"
+    verdict_chart(main, out_dir)
+    return out
+
+
 REPORTS = {"book": report_book, "kalman": report_kalman, "ratios": report_ratios,
            "two": report_two, "costs": report_costs, "check": lambda _: run_checks(),
-           "checks": report_checks}
+           "checks": report_checks, "verdict": report_verdict}

@@ -52,6 +52,9 @@ def method_section(_: dict) -> str:
 momentum (skipping the last month), held in equal amounts until the next month-end.</li>
 <li>Index returns from NSE’s daily index closes; a futures position is modelled as the index return
 minus the cash rate.</li>
+<li>What to use: short NIFTY futures at the Blume beta, set monthly. It halved the book’s worst
+month in 2015-2019 for about half a percent a year; no Kalman version passed the test fixed in
+advance, and Bank NIFTY added nothing.</li>
 </ul>"""
 
 
