@@ -66,3 +66,17 @@ reference plan): negative t means a smaller hedged swing, and p below 0.05 means
     `<tr${n === "Blume, monthly" ? ' class="pick"' : ""}><td>${n}</td><td>${(100 * r.effectiveness).toFixed(1)}%</td><td>${r.beta_left.toFixed(3)}</td><td>${(100 * r.worst_month).toFixed(1)}%</td><td>${r.mean_ratio.toFixed(2)}</td><td>${r.ratio_move.toFixed(3)}</td><td>${n === "Blume, monthly" ? "—" : `${r.dm_t.toFixed(2)} (${r.dm_p.toFixed(3)})`}</td></tr>`).join("");
 })();
 </script>
+<h3 id="two">Adding Bank NIFTY as a second hedge</h3>
+<p class="note">How to read it: the same book hedged with NIFTY and Bank NIFTY together, each with its own ratio,
+2015-2019, before costs, against the one-hedge Blume ratios. The rolling Bank NIFTY ratio averaged $bankmean and
+was below zero on $bankneg of days, so the “hedge” would usually have meant buying Bank NIFTY.</p>
+<div class="table-scroll"><table class="data fit" id="t-table">
+<thead><tr><th scope="col">Ratio</th><th scope="col">Variance removed</th><th scope="col">t vs Blume monthly (p)</th></tr></thead>
+<tbody></tbody></table></div>
+<script>
+(() => {
+  const T = $two;
+  document.querySelector("#t-table tbody").innerHTML = Object.entries(T).map(([n, r]) =>
+    `<tr><td>${n}</td><td>${(100 * r.effectiveness).toFixed(1)}%</td><td>${n === "Blume, monthly" ? "—" : `${r.dm_t.toFixed(2)} (${r.dm_p.toFixed(3)})`}</td></tr>`).join("");
+})();
+</script>

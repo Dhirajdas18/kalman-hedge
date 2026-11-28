@@ -333,4 +333,83 @@ def report_ratios(out_dir: Path) -> dict:
     return out
 
 
-REPORTS = {"book": report_book, "kalman": report_kalman, "ratios": report_ratios}
+def _two_hedged(book, ir, H: pd.DataFrame) -> pd.Series:
+    dt = book.index.to_series().diff().dt.days.fillna(1) / 365.25
+    return book - H["nifty"] * (ir["nifty"] - RF * dt) - H["bank"] * (ir["bank"] - RF * dt)
+
+
+def two_chart(res: dict, bank: dict, out_dir: Path) -> None:
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.6), gridspec_kw={"width_ratios": [1.1, 1]})
+    names = list(res)
+    eff = [100 * res[n]["effectiveness"] for n in names]
+    a.scatter(eff, range(len(names)), s=60, zorder=3,
+              color=[plots.SERIES[0] if "two" in n else plots.SERIES[1] for n in names])
+    a.set_yticks(range(len(names)), names, fontsize=9)
+    a.invert_yaxis()
+    a.set_xlim(min(eff) - 1, max(eff) + 1)
+    a.set_xlabel("Share of the book's daily variance removed (%)")
+    a.set_title("One hedge (orange) vs two (blue), 2015-2019", loc="left")
+    x = pd.to_datetime(list(bank))
+    b.plot(x, list(bank.values()), color=plots.SERIES[0], lw=1.6)
+    b.axhline(0, color=plots.TEXT, lw=1)
+    b.set_ylabel("Bank NIFTY ratio (rolling 252 days)")
+    b.set_title("The second hedge's size", loc="left")
+    b.grid(axis="x", visible=False)
+    fig.subplots_adjust(wspace=0.6)
+    plots.save(fig, out_dir, "two")
+
+
+def report_two(out_dir: Path) -> dict:
+    """NIFTY plus Bank NIFTY as hedges (rolling, EWMA, Kalman two-factor) against one-hedge Blume,
+    2015-2019, before costs."""
+    from kh import ratios as R
+    from kh.book import momentum_book
+    from kh.kalman import fit_delta, loglik
+
+    panel, idx = _inputs(PICK_END)
+    b = momentum_book(panel, SIGNAL_START, PICK_END)
+    ir = idx.pct_change(fill_method=None)
+    days = b["ret"].index.intersection(ir.dropna().index)
+    book, ir = b["ret"].loc[days], ir.loc[days]
+    X = ir[["nifty", "bank"]]
+    grid = np.logspace(-3, 3, 37)
+    Xa = np.column_stack([np.ones(len(X)), X.to_numpy()])
+    d_day = fit_delta(book.to_numpy(), Xa, grid)[0]
+    wk = (1 + pd.concat([book.rename("b"), X], axis=1)).resample("W-FRI").prod() - 1
+    Xw = np.column_stack([np.ones(len(wk)), wk[["nifty", "bank"]].to_numpy()])
+    d_wk = fit_delta(wk["b"].to_numpy(), Xw, grid)[0]
+    d_wd = R.weekly_to_daily(d_wk, loglik(wk["b"].to_numpy(), Xw, d_wk)[1],
+                             loglik(book.to_numpy(), Xa, d_wk / 5)[1])
+    two = {"rolling 252 days, two hedges": R.rolling_multi(book, X, 252),
+           "EWMA (63-day), two hedges": R.ewma_multi(book, X, 63),
+           "Kalman, two hedges": R.kalman_multi(book, X, d_day),
+           "Kalman weekly δ, two hedges": R.kalman_multi(book, X, d_wd)}
+    one = {REFERENCE: R.blume(book, ir["nifty"], monthly=True),
+           "Blume, daily": R.blume(book, ir["nifty"])}
+    hedged = {n: _two_hedged(book, ir, H) for n, H in two.items()}
+    hedged |= {n: hedged_returns(book, ir["nifty"], h) for n, h in one.items()}
+    ready = pd.concat(hedged, axis=1).notna().all(axis=1).to_numpy()
+    score = (book.index >= pd.Timestamp(SCORE_START)) & ready
+    base = float(book[score].var())
+    res, out = {}, {"δ, two hedges (daily; weekly converted to daily)": f"{d_day:.3g}; {d_wd:.3g}"}
+    for n, e in hedged.items():
+        e = e[score]
+        t, p = R.dm_test(e, hedged[REFERENCE][score]) if n != REFERENCE else (0.0, 1.0)
+        res[n] = {"effectiveness": 1 - float(e.var()) / base, "dm_t": t, "dm_p": p}
+        out[f"{n}: variance removed; DM t vs {REFERENCE} (p)"] = (
+            f"{100 * res[n]['effectiveness']:.1f}%; {t:+.2f} ({p:.3f})")
+    rb = two["rolling 252 days, two hedges"]["bank"][score]
+    out["two-hedge rolling Bank NIFTY ratio: average; days below 0; NIFTY ratio average"] = (
+        f"{rb.mean():.2f}; {100 * (rb < 0).mean():.0f}%; "
+        f"{two['rolling 252 days, two hedges']['nifty'][score].mean():.2f}")
+    bank = {str(t.date()): float(v) for t, v in rb.iloc[::5].items()}
+    two_chart(res, bank, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    res_all = {"methods": res, "bank": bank, "days": int(score.sum()),
+               "bank_mean": float(rb.mean()), "bank_negative": float((rb < 0).mean())}
+    (DATA / "two.json").write_text(json.dumps(res_all, indent=1))
+    return out
+
+
+REPORTS = {"book": report_book, "kalman": report_kalman, "ratios": report_ratios,
+           "two": report_two}

@@ -15,7 +15,7 @@ book being hedged and how each hedge ratio does.
 - [x] The book to hedge and the index data it is hedged with
 - [x] A Kalman filter from scratch, its noise settings fitted by maximum likelihood, tested on known answers
 - [x] One hedge (NIFTY): Kalman against fixed, rolling, EWMA and Blume ratios
-- [ ] Two hedges: NIFTY plus Bank NIFTY
+- [x] Two hedges: NIFTY plus Bank NIFTY
 - [ ] Whole lots, rolls and costs
 - [ ] Once-only checks on later years
 - [ ] What to use
@@ -87,11 +87,26 @@ values were fitted on 2014-2019 itself.
 - **The daily Kalman ratio is restless.** It moves 0.050 a day on average, against 0.002 for Blume monthly
   and 0.001 for the weekly Kalman; finding 5 prices that turnover.
 
+### 4. A second hedge, Bank NIFTY, adds nothing
+
+<a href="docs/img/two.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/two.png"><img src="docs/img/two.gif" alt="Left: variance removed by two-hedge ratios (50.1% to 50.5%) and one-hedge Blume (50.2%, 50.5%). Right: the rolling Bank NIFTY ratio, mostly below zero from 2016 to 2019" width="720"></picture></a>
+
+The same book hedged with NIFTY and Bank NIFTY together, each with its own ratio from a multiple regression:
+rolling 252 days, EWMA (63-day half-life), and a two-factor Kalman filter with δ fitted on daily returns or on
+weekly returns, all known at the previous close; 2015-2019, before costs, on days every method has a value,
+each tested against the one-hedge Blume monthly.
+
+- **Two hedges remove no more than one.** 50.1% to 50.5% of the daily variance, against 50.2% for Blume monthly
+  on NIFTY alone; no difference is significant (t between −0.46 and +0.13).
+- **The second "hedge" mostly points the wrong way.** The rolling Bank NIFTY ratio averaged −0.11 and was below
+  zero on 71% of days, so it would usually have meant buying Bank NIFTY; the NIFTY ratio beside it averaged
+  1.43.
+
 ## Quick start
 
 ```bash
 uv sync
-KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios
+KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios, two
 uv run python scripts/build_site.py              # site/index.html from docs/data
 uv run pytest
 ```

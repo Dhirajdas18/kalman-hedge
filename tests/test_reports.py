@@ -70,3 +70,14 @@ def test_all_methods_scored_on_the_same_days(tmp_path, monkeypatch):
     r.report_ratios(tmp_path)
     d = json.loads((tmp_path / "ratios.json").read_text())
     assert all(np.isfinite(m["beta_left"]) for m in d["methods"].values())
+
+
+def test_report_two_runs(tmp_path, monkeypatch):
+    p, i = fake()
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_inputs", lambda end: (p, i))
+    monkeypatch.setattr(r, "SCORE_START", "2015-03-01")
+    out = r.report_two(tmp_path)
+    d = json.loads((tmp_path / "two.json").read_text())
+    assert "Kalman, two hedges" in d["methods"] and out
+    assert (tmp_path / "two.png").exists()

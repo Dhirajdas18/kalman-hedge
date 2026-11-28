@@ -34,6 +34,10 @@ def lab_section(d: dict) -> str:
     fill["$delta"] = f"{k['delta']:.3g}"
     fill["$dweek"] = f"{k['delta_week']:.3g}"
     fill["$methods"] = json.dumps(d["ratios"]["methods"], separators=(",", ":"))
+    t = d["two"]
+    fill["$two"] = json.dumps(t["methods"], separators=(",", ":"))
+    fill["$bankmean"] = f"{t['bank_mean']:.2f}"
+    fill["$bankneg"] = f"{100 * t['bank_negative']:.0f}%"
     lab = LAB
     for k, v in fill.items():
         lab = lab.replace(k, v)
