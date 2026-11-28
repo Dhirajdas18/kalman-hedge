@@ -39,6 +39,7 @@ def lab_section(d: dict) -> str:
     fill["$bankmean"] = f"{t['bank_mean']:.2f}"
     fill["$bankneg"] = f"{100 * t['bank_negative']:.0f}%"
     fill["$costs"] = json.dumps(d["costs"]["main"], separators=(",", ":"))
+    fill["$checks"] = json.dumps(d["checks"].get("checks", {}), separators=(",", ":"))
     lab = LAB
     for k, v in fill.items():
         lab = lab.replace(k, v)

@@ -17,7 +17,7 @@ book being hedged and how each hedge ratio does.
 - [x] One hedge (NIFTY): Kalman against fixed, rolling, EWMA and Blume ratios
 - [x] Two hedges: NIFTY plus Bank NIFTY
 - [x] Whole lots, rolls and costs
-- [ ] Once-only checks on later years
+- [x] Once-only checks on later years
 - [ ] What to use
 
 ## Findings
@@ -123,11 +123,30 @@ after-cost hedged series is compared with Blume monthly by the Diebold–Mariano
   at most 0.4 points; whole lots at ₹1, 5 and 25 crore keep Blume monthly at 50.0-50.1% and 0.53-0.54%.
 - **Slippage matters more.** At 0.05% each way Blume monthly costs 1.71% a year and the daily Kalman 2.29%.
 
+### 6. The later years: the per-stock Kalman edges Blume again, significantly only in 2020-2022; the rule fails
+
+<a href="docs/img/checks.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/checks.png"><img src="docs/img/checks.gif" alt="Variance removed after costs by fixed 1.0, Blume monthly, daily Kalman and per-stock Kalman in 2015-2019, 2020-2022 and 2023 to November 2025" width="720"></picture></a>
+
+Everything was fixed on 2014-2019 and [written down and pushed](runs/preregistration.md) first: the book, the
+costs and trading rule of finding 5, the Kalman δ values, and the Kalman entry, the per-stock filter, as the best
+Kalman after costs. The rule, chosen before the work: Kalman beats Blume if its after-cost hedged variance is
+lower with a test significant at 5% on 2014-2019, and lower again in both later windows. Those windows were then
+read once (2020-2022: 746 days; 2023 – Nov 2025: 715), the ratios given two years of earlier history.
+
+- **The rule fails at its first step.** On 2015-2019 the per-stock Kalman removed 50.8% against Blume monthly's
+  50.1%, not significant (t −0.95, p 0.341).
+- **It kept a small edge later.** 62.3% against 60.3% in 2020-2022 (t −2.57, p 0.010) and 39.5% against 39.4% in
+  2023 – Nov 2025 (t −0.27, p 0.785).
+- **How much can be hedged moves far more than any method.** Blume monthly removed 50.1%, 60.3% and 39.4% in the
+  three periods; the daily Kalman fell to 37.3% in 2023-2025, below Blume.
+- **Blume monthly cost 0.45% a year in 2020-2022 and 0.66% in 2023-2025.** 2023-2025 had been viewed in
+  earlier work for other questions.
+
 ## Quick start
 
 ```bash
 uv sync
-KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios, two, costs
+KH_LAKE_DIR=/path/to/lake uv run kh report book   # topics: book, kalman, ratios, two, costs, checks
 uv run python scripts/build_site.py              # site/index.html from docs/data
 uv run pytest
 ```
@@ -146,7 +165,7 @@ not committed, and nothing after 26 Nov 2025 is read from it. Tests run on hand-
   rolled, banded futures position.
 - `src/kh/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: methods are chosen on 2014-2019 (2013 only as lookback) and checked once on 2020-2022 and
-  2023 – Nov 2025; annual figures by calendar time.
+  2023 – Nov 2025 (`runs/check.json`; `kh report check` refuses to run again); annual figures by calendar time.
 - Data: NSE daily bhavcopy archive and index closes, local only.
 - Charts: every chart is a PNG plus an animated GIF made by `kh report`.
 

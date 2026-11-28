@@ -95,3 +95,19 @@ roll.</p>
     `<tr${n === "Blume, monthly" ? ' class="pick"' : ""}><td>${n}</td><td>${(100 * r.effectiveness).toFixed(1)}%</td><td>${(100 * r.cost).toFixed(2)}%</td><td>${r.trades.toFixed(0)}</td><td>${n === "Blume, monthly" ? "—" : `${r.dm_t.toFixed(2)} (${r.dm_p.toFixed(3)})`}</td></tr>`).join("");
 })();
 </script>
+<h3 id="checks">The later years, read once</h3>
+<p class="note">How to read it: every ratio after costs in the two later windows, with the Kalman settings and the
+trading rule fixed from 2014-2019 and written down before these years were read. “t vs Blume” below zero means
+a smaller hedged swing than Blume monthly; p below 0.05 means the gap is unlikely to be luck.</p>
+<div class="table-scroll"><table class="data" id="w-table"><thead></thead><tbody></tbody></table></div>
+<script>
+(() => {
+  const C = $checks, P = Object.keys(C);
+  const names = Object.keys(C[P[0]]).filter((n) => n !== "days" && n !== "none");
+  document.querySelector("#w-table thead").innerHTML = `<tr><th scope="col">Ratio</th>${P.map((p) => `<th scope="col">${p}: removed</th><th scope="col">t (p)</th>`).join("")}</tr>`;
+  document.querySelector("#w-table tbody").innerHTML = names.map((n) => `<tr${n === "Blume, monthly" ? ' class="pick"' : ""}><td>${n}</td>${P.map((p) => {
+    const r = C[p][n];
+    return `<td>${(100 * r.effectiveness).toFixed(1)}%</td><td>${n === "Blume, monthly" ? "—" : `${r.dm_t.toFixed(2)} (${r.dm_p.toFixed(3)})`}</td>`;
+  }).join("")}</tr>`).join("");
+})();
+</script>

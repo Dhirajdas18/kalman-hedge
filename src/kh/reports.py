@@ -569,6 +569,26 @@ def run_checks() -> dict:
     return {k: f"{v.get('days', '?')} days" for k, v in res.items()}
 
 
+def checks_chart(main: dict, chk: dict, out_dir: Path) -> None:
+    periods = ["2015-2019", *chk]
+    names = [n for n in ("fixed 1.0", REFERENCE, "Kalman, daily δ", WINNER)
+             if n in main and all(n in chk[p] for p in chk)]
+    vals = {n: [main[n]["effectiveness"], *[chk[p][n]["effectiveness"] for p in chk]]
+            for n in names}
+    fig, ax = plt.subplots(figsize=(12, 4.4))
+    x = np.arange(len(periods))
+    for j, n in enumerate(names):
+        ax.scatter(x + (j - 1.5) * 0.12, [100 * v for v in vals[n]], s=60, zorder=3,
+                   color=plots.SERIES[j], label=n)
+    ax.set_xticks(x, periods)
+    ax.set_ylabel("Variance removed after costs (%)")
+    ax.set_title("Per-stock Kalman edges Blume in every period; how much is hedgeable varies most",
+                 loc="left")
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4)
+    ax.grid(axis="x", visible=False)
+    plots.save(fig, out_dir, "checks")
+
+
 def report_checks(out_dir: Path) -> dict:
     """The pre-registered test: the Kalman winner against Blume monthly, 2015-2019 and later."""
     main = json.loads((DATA / "costs.json").read_text())["main"]
@@ -593,6 +613,8 @@ def report_checks(out_dir: Path) -> dict:
             out[f"{label}: best ratio after costs; Blume monthly cost a year"] = (
                 f"{best} {100 * c[best]['effectiveness']:.1f}%; {100 * cr['cost']:.2f}%")
         res["checks"] = chk
+    if CHECK.exists():
+        checks_chart(main, json.loads(CHECK.read_text()), out_dir)
     verdict = passed_pick and len(held) == 2 and all(held)
     out["pre-registered rule: Kalman beats Blume"] = "pass" if verdict else "fail"
     res["verdict"] = verdict

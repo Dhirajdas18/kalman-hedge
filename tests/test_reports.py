@@ -110,3 +110,17 @@ def test_run_checks_refuses_and_reads_to_each_window_end(tmp_path, monkeypatch):
     monkeypatch.setattr(r, "_pick_deltas", lambda: {"day": 1.0})
     r.run_checks()
     assert seen == ["2022-12-31", "2025-11-26"]
+
+
+def test_report_checks_needs_both_conditions(tmp_path, monkeypatch):
+    m = {"effectiveness": 0.5, "cost": 0.005, "trades": 30, "dm_t": 0.0, "dm_p": 1.0}
+    main = {"Blume, monthly": dict(m), "Kalman, per stock": dict(m, dm_t=-3.0, dm_p=0.003,
+                                                                    effectiveness=0.52)}
+    (tmp_path / "costs.json").write_text(json.dumps({"main": main}))
+    win = {"days": 10, "Blume, monthly": dict(m), "Kalman, per stock": dict(m, effectiveness=0.49)}
+    chk = tmp_path / "check.json"
+    chk.write_text(json.dumps({"a": win, "b": win}))
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "CHECK", chk)
+    out = r.report_checks(tmp_path)
+    assert out["pre-registered rule: Kalman beats Blume"] == "fail"  # lower in the windows: no
